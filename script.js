@@ -1,72 +1,85 @@
-// ==========================================
-// 1. ОСНОВНЫЕ НАСТРОЙКИ САЙТА И ДАТЫ
-// ==========================================
-const SECRET_WORD = "любимая"; 
-const START_DATE = new Date("2025-06-21T18:30:00");
+const SECRET_WORD = "таксики"; 
+const START_DATE = new Date("2025-06-21T18:30:00"); 
 
-// База данных для музыкальной викторины (Экран 2)
-const SONGS_QUIZ = [
-    { 
-        src: "music/song1.mp3", 
-        answer: "Градусы - Хочется", 
-        options: ["Градусы - Голая", "Градусы - Хочется", "Пицца - Оружие"] 
-    },
-    { 
-        src: "music/song2.mp3", 
-        answer: "Мумий Тролль - Малыш", 
-        options: ["Мумий Тролль - Невеста", "Nikita - Машина", "Мумий Тролль - Малыш"] 
-    }
-];
-
-// Плейлист для полноценного плеера и бокового меню (Экран 3)
 const PLAYLIST = [
-    { src: "music/bg-music.mp3", title: "Романтический фон ✨" },
+    { src: "music/bg-music.mp3", title: "Вера Брежнева и Артур Пирожков - Луна 🌙" },
     { src: "music/song1.mp3", title: "Градусы - Хочется" },
-    { src: "music/song2.mp3", title: "Мумий Тролль - Малыш" }
+    { src: "music/song2.mp3", title: "Мумий Тролль - Малыш" },
+    { src: "music/song3.mp3", title: "Arctic Monkeys - I Wanna Be Yours" },
+    { src: "music/song4.mp3", title: "БИ-2 - Вечная любовь" },
+    { src: "music/song5.mp3", title: "Валерий Меладзе - Вера" },
+    { src: "music/song6.mp3", title: "Би-2 - Лайки" },
+    { src: "music/song7.mp3", title: "Валерий Меладзе - Самба белого мотылька" },
+    { src: "music/song8.mp3", title: "Валерий Меладзе feat. Вахтанг - Свет Уходящего Солнца" },
+    { src: "music/song9.mp3", title: "Би-2 - Шамбала" },
+    { src: "music/song10.mp3", title: "Кореш - глаза не врут" },
+    { src: "music/song11.mp3", title: "Нюша - Вою На Луну" },
+    { src: "music/song12.mp3", title: "Сергей Лазарев - Это всё она" },
+    { src: "music/song13.mp3", title: "Стас Ярушин - Кто Я" },
+    { src: "music/song14.mp3", title: "NikitA - Машина" },
+    { src: "music/song15.mp3", title: "Quest Pistols Show - Клетка" }
 ];
 
-// Список записок для баночки комплиментов
+let SONGS_QUIZ = [];
+
+function generateRandomQuiz() {
+    let shuffledSongs = [...PLAYLIST].sort(() => 0.5 - Math.random());
+    
+    let selectedSongs = shuffledSongs.slice(0, 3);
+    
+    SONGS_QUIZ = selectedSongs.map(currentTrack => {
+        let poolOfOthers = PLAYLIST.filter(t => t.title !== currentTrack.title);
+        let wrongAnswers = poolOfOthers.sort(() => 0.5 - Math.random()).slice(0, 2).map(t => t.title);
+        
+        let allOptions = [currentTrack.title, ...wrongAnswers].sort(() => 0.5 - Math.random());
+        
+        return {
+            src: currentTrack.src,
+            answer: currentTrack.title,
+            options: allOptions
+        };
+    });
+}
+
 const LOVE_NOTES = [
-    "Ты — причина моей самой искренней улыбки. ❤️",
-    "Мне безумно нравится твоя улыбка и то, как забавно ты смеешься. ✨",
+    "Ты — причина моей улыбки. ❤️",
+    "Мне безумно нравится твоя улыбка и то, как миленько ты смеешься. ✨",
     "С тобой даже самое обычное молчание становится особенным. 🌸",
     "Я обожаю твои объятия, в них я чувствую себя дома.",
     "Ты делаешь этот мир намного ярче и добрее одним своим присутствием. 👑",
-    "Обожаю пересматривать твои фотографии, ты у меня самая красивая! 😍",
+    "Обожаю пересматривать твои фотографии, ты у меня правда самая красивая! 😍",
     "Спасибо тебе за твою нежность, заботу и теплоту. Нам очень повезло друг с другом.",
     "Каждый день с тобой — это лучшее, что со мной случалось. 🌹"
 ];
 
-// Список призов для анимированного колеса фортуны
 const WHEEL_PRIZES = [
     "Массаж спинки 💆‍♀️",
     "Поцелуй в носик 💋",
-    "Поход в ресторан 🍽️",
-    "Твой любимый десерт 🍰",
+    "Поцелуй в губки 💋",
+    "Кушаем то, что ты захочешь",
     "Просмотр фильма 🎬",
     "Крепкие объятия 🫂",
     "Подарочек-сюрприз 🎁",
     "Любой твой каприз 👑"
 ];
 
-// Глобальные переменные управления
-let currentTrackIndex = 0;       // Для викторины
-let currentPlaylistIndex = 0;   // Для плейлиста в главном меню
-let isPlaying = true;           // Статус плеера
-let isSpinning = false;          // Статус прокрутки колеса
-const ITEM_HEIGHT = 60;          // Высота элемента в рулетке колеса (для CSS)
+let currentTrackIndex = 0;       
+let currentPlaylistIndex = 0;   
+let isPlaying = true;           
+let isSpinning = false;          
+const ITEM_HEIGHT = 60;          
 
-// ==========================================
-// 2. ЛОГИКА ЭКРАНА 1: ПРОВЕРКА ПАРОЛЯ
-// ==========================================
 function checkPassword() {
     const input = document.getElementById('password-input').value.trim().toLowerCase();
     if (input === SECRET_WORD.toLowerCase()) {
+        // Создаем случайную викторину из всего пула треков
+        generateRandomQuiz();
+        
         document.getElementById('screen-password').classList.add('hidden');
         document.getElementById('screen-game').classList.remove('hidden');
         startMusicGame(); 
     } else {
-        alert("Неверное кодовое слово! Попробуй еще раз, солнце 😉");
+        alert("Неверное кодовое слово! Попробуй еще раз, Сонечка 😉");
     }
 }
 
@@ -78,6 +91,9 @@ function startMusicGame() {
     const audio = document.getElementById('game-audio');
     
     audio.src = quiz.src;
+    
+    // Запуск воспроизведения
+    audio.play().catch(err => console.log("Автозвук активирован пользователем:", err));
 
     const container = document.getElementById('music-options');
     container.innerHTML = ""; 
@@ -99,30 +115,24 @@ function checkSongAnswer(selectedOption) {
         
         if (currentTrackIndex < SONGS_QUIZ.length) {
             startMusicGame();
-            audio.play().catch(err => console.log("Блокировка звука браузером:", err));
         } else {
-            // ФИНАЛ ИГРЫ: Как вы и просили, музыка (bg-music.mp3) начинает играть САМА в ту же миллисекунду клика
+            // ФИНАЛ: Переходим на главный экран и запускаем первую песню из PLAYLIST
             currentPlaylistIndex = 0; 
             isPlaying = true;
             winGame();
         }
     } else {
-        alert("Мимо! Прислушайся получше ❤️");
+        alert("Не угадала!) Прислушайся получше ❤️");
     }
 }
 
 function winGame() {
-    // Переключаем экраны
     document.getElementById('screen-game').classList.add('hidden');
     document.getElementById('screen-main').classList.remove('hidden');
     
-    // Генерируем плейлист в боковой шторке
     renderSidebarPlaylist();
-    
-    // Инициализируем полноценный плеер главного меню
     initPlayer();
     
-    // Запускаем живой круглый таймер
     updateTimer();
     setInterval(updateTimer, 1000);
 }
@@ -142,15 +152,22 @@ function updateTimer() {
     document.getElementById('time-hours').innerText = `${hours}:${minutes}:${seconds}`;
 }
 
-// Открытие и закрытие боковой шторки
 function toggleSidebar() {
     const sidebar = document.getElementById('sidebar-menu');
     sidebar.classList.toggle('open');
 }
 
-// Рендеринг списка треков в боковом меню
+function toggleMusicAccordion() {
+    const playlistContainer = document.getElementById('sidebar-playlist');
+    const arrow = document.getElementById('accordion-arrow');
+    
+    playlistContainer.classList.toggle('accordion-open');
+    if (arrow) arrow.classList.toggle('rotated');
+}
+
 function renderSidebarPlaylist() {
     const container = document.getElementById('sidebar-playlist');
+    if (!container) return;
     container.innerHTML = ""; 
 
     PLAYLIST.forEach((track, index) => {
@@ -163,12 +180,11 @@ function renderSidebarPlaylist() {
     });
 }
 
-// Выбор песни из меню шторки
 function selectTrackFromMenu(index) {
     currentPlaylistIndex = index;
     isPlaying = true; 
     initPlayer();
-    toggleSidebar(); // Скрываем шторку после выбора
+    toggleSidebar(); 
 }
 
 // ==========================================
@@ -179,10 +195,9 @@ function initPlayer() {
     const track = PLAYLIST[currentPlaylistIndex];
     
     audio.src = track.src;
-    audio.loop = false; // Треки переключаются по очереди
+    audio.loop = false; 
     document.getElementById('player-track-title').innerText = track.title;
     
-    // Обновляем подсветку активного трека в боковом меню
     document.querySelectorAll('.playlist-item-btn').forEach(el => el.classList.remove('active-track'));
     const activeBtn = document.getElementById(`sidebar-track-${currentPlaylistIndex}`);
     if (activeBtn) activeBtn.classList.add('active-track');
@@ -195,7 +210,6 @@ function initPlayer() {
         document.getElementById('play-pause-btn').innerText = "▶";
     }
 
-    // Когда песня доиграла, включается следующая
     audio.onended = function() {
         nextTrack();
     };
@@ -227,10 +241,8 @@ function prevTrack() {
 }
 
 // ==========================================
-// 6. ФУНКЦИИ ВСПЛЫВАЮЩИХ ОКОН (БАНОЧКА, КОЛЕСО, РУЛЕТКА)
+// 6. ФУНКЦИИ ВСПЛЫВАЮЩИХ ОКОН
 // ==========================================
-
-// БАНОЧКА С ЗАПИСКАМИ
 function openJar() {
     document.getElementById('modal-jar').classList.remove('hidden');
     document.getElementById('modal-jar').style.display = 'flex';
@@ -251,7 +263,6 @@ function getRandomNote() {
     }, 200);
 }
 
-// СТИЛЬНОЕ КОЛЕСО ФОРТУНЫ (СЛОТ-МАШИНА)
 function spinWheel() {
     const modal = document.getElementById('modal-wheel');
     modal.classList.remove('hidden');
@@ -303,7 +314,6 @@ function startSpin() {
     }, 4000);
 }
 
-// КНИГА ПОЖЕЛАНИЙ
 function openWishes() {
     const modal = document.getElementById('modal-wishes');
     modal.classList.remove('hidden');
@@ -319,13 +329,14 @@ function sendWish() {
     const wishText = document.getElementById('wish-input').value.trim();
     if (wishText === "") { alert("Напиши сначала что-нибудь, солнышко 😉"); return; }
     
-    // ВНИМАНИЕ: Обязательно впишите свой чистый ник без знака @ вместо шаблона
-    const myTelegramUsername = "ваш_ник_в_телеграме"; 
-    
+    const myTelegramUsername = "mikitabear"; 
     const text = encodeURIComponent(`Привет! Я заглянула на твой сайт и хочу: ${wishText} ❤️`);
-    window.open(`https://t.me{myTelegramUsername}?text=${text}`, '_blank');
+    
+    // ✅ ДОБАВЛЕН СЛЕШ после t.me/
+    window.open(`https://t.me/${myTelegramUsername}?text=${text}`, '_blank');
     closeWishes();
 }
+
 
 // ==========================================
 // 7. ЕДИНЫЙ ОБРАБОТЧИК КЛИКОВ НА ТЕМНЫЙ ФОН
