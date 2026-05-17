@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ForSonya</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ЭКРАН 1: ВВОД ПАРОЛЯ -->
+    <div id="screen-password" class="screen">
+        <h2>Привет, любимая! ✨</h2>
+        <p>Введи секретное слово, чтобы войти:</p>
+        <input type="password" id="password-input" placeholder="Пароль...">
+        <br>
+        <button onclick="checkPassword()">Войти</button>
+    </div>
+
+    <!-- ЭКРАН 2: МУЗЫКАЛЬНАЯ ИГРА -->
+    <div id="screen-game" class="screen hidden">
+        <h2>Угадай песню 🎵</h2>
+        <p class="subtitle">Какая песня сейчас играет? Угадай её, чтобы открыть сайт!</p>
+        
+        <audio id="game-audio"></audio>
+        
+        <div id="music-options" class="options-container"></div>
+    </div>
+
+    <!-- ЭКРАН 3: ГЛАВНЫЙ ЦЕНТР -->
+    <div id="screen-main" class="screen-main-wrapper hidden">
+        
+        <!-- Кнопка открытия бокового меню -->
+        <button id="menu-toggle-btn" class="hamburger-btn" onclick="toggleSidebar()">☰</button>
+
+        <!-- БОКОВОЙ СЛАЙДЕР-МЕНЮ -->
+        <div id="sidebar-menu" class="sidebar">
+            <div class="sidebar-header">
+                <h3>Меню функций ✨</h3>
+                <span class="close-sidebar-btn" onclick="toggleSidebar()">&times;</span>
+            </div>
+            <div class="sidebar-content">
+                <!-- ПУНКТ 1: МУЗЫКАЛЬНЫЙ РАЗДЕЛ -->
+                <div class="sidebar-item">
+                    <div class="sidebar-menu-header" onclick="toggleMusicAccordion()">
+                        <span>🎵 Выбор трека</span>
+                        <span id="accordion-arrow" class="accordion-arrow">▼</span>
+                    </div>
+                    <!-- Скрытый по умолчанию подсписок для 10 песен -->
+                    <div id="sidebar-playlist" class="sidebar-playlist-links accordion-hidden">
+                        <!-- Сюда JS сам добавит 10 кликабельных песен -->
+                    </div>
+                </div>
+                
+                <!-- ПУНКТ 2: ЗАГОТОВКА ПОД БУДУЩУЮ ФУНКЦИЮ -->
+                <div class="sidebar-item future-item">
+                    <div class="sidebar-menu-header">
+                        <span>📸 Наша галерея</span>
+                        <span class="lock-badge">🔒</span>
+                    </div>
+                </div>
+
+                <!-- ПУНКТ 3: ЕЩЕ ОДНА ЗАГОТОВКА -->
+                <div class="sidebar-item future-item">
+                    <div class="sidebar-menu-header">
+                        <span>💌 Мои письма</span>
+                        <span class="lock-badge">🔒</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Центральная карточка с таймером и кнопками -->
+        <div class="screen main-card">
+            <h2 class="main-title">Мы вместе уже:</h2>
+            
+            <!-- Круглый счетчик времени -->
+            <div class="timer-circle">
+                <div class="timer-display">
+                    <span id="days">00</span><small>дн</small><br>
+                    <span id="time-hours">00:00:00</span>
+                </div>
+            </div>
+            
+            <div class="buttons-grid">
+                <button onclick="openJar()">🍯 Баночка записок</button>
+                <button onclick="spinWheel()">🎡 Колесо фортуны</button>
+                <button onclick="openWishes()">✍️ Написать пожелание</button>
+            </div>
+        </div>
+
+        <!-- ОТДЕЛЬНЫЙ ФИКСИРОВАННЫЙ НИЖНИЙ ПЛЕЕР -->
+        <div class="bottom-floating-player">
+            <div class="player-inside">
+                <div id="player-track-title" class="player-title-floating">Загрузка музыки...</div>
+                <div class="player-controls-floating">
+                    <button class="p-btn" onclick="prevTrack()">⏮</button>
+                    <button id="play-pause-btn" class="p-btn m-play-btn" onclick="togglePlay()">⏸</button>
+                    <button class="p-btn" onclick="nextTrack()">⏭</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ВСПЛЫВАЮЩЕЕ ОКНО: БАНОЧКА ЗАПИСОК -->
+    <div id="modal-jar" class="modal hidden">
+        <div class="modal-content screen">
+            <span class="close-btn" onclick="closeJar()">&times;</span>
+            <div class="jar-icon">🍯</div>
+            <h3>Записка для тебя:</h3>
+            <p id="note-text" class="note-display">Нажми на кнопку ниже, чтобы достать записку...</p>
+            <button onclick="getRandomNote()">Достать еще одну ✨</button>
+        </div>
+    </div>
+
+    <!-- ВСПЛЫВАЮЩЕЕ ОКНО: КОЛЕСО ФОРТУНЫ -->
+    <div id="modal-wheel" class="modal hidden">
+        <div class="modal-content screen">
+            <span class="close-btn" onclick="closeWheel()">&times;</span>
+            <h3>Колесо фортуны ✨</h3>
+            <p class="subtitle">Что тебя ждет сегодня?</p>
+            
+            <div class="wheel-slot">
+                <div class="slot-window">
+                    <div id="wheel-strip" class="slot-strip"></div>
+                </div>
+                <div class="slot-arrow">▶</div>
+            </div>
+            
+            <button id="spin-btn" onclick="startSpin()">Испытать удачу 🎰</button>
+        </div>
+    </div>
+
+    <!-- ВСПЛЫВАЮЩЕЕ ОКНО: КНИГА ПОЖЕЛАНИЙ -->
+    <div id="modal-wishes" class="modal hidden">
+        <div class="modal-content screen">
+            <span class="close-btn" onclick="closeWishes()">&times;</span>
+            <div class="wish-icon">✍️</div>
+            <h3>Загадай желание</h3>
+            <p class="subtitle">Напиши то, что ты хочешь, и я обязательно это исполню ❤️</p>
+            <input type="text" id="wish-input" placeholder="Хочу на свидание, на ручки, киндер..." style="width: 100%;">
+            <button onclick="sendWish()">Отправить любимому ✨</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
