@@ -1,7 +1,7 @@
 "use strict";
 /* Вставь сюда данные из Supabase: Project Settings → API */
-const SB_URL = "ВСТАВЬ_PROJECT_URL";
-const SB_KEY = "ВСТАВЬ_ANON_PUBLIC_KEY";
+const SB_URL = "https://hhqdiagngubwjvasyjki.supabase.co";
+const SB_KEY = "sb_publishable_ptoIKii7sOGvN0TSbQOhEw_cY_77v2p";
 
 const $ = (id) => document.getElementById(id);
 const store = {
