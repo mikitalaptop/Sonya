@@ -124,3 +124,44 @@ input:-webkit-autofill,input:-webkit-autofill:focus{-webkit-text-fill-color:var(
 .tools{display:flex;gap:22px;margin-bottom:2px}
 #toast{position:absolute;z-index:3;left:12px;top:max(12px,env(safe-area-inset-top));max-width:70%;padding:8px 12px;font-size:14px;background:rgba(var(--scrim),.9);border-left:2px solid var(--accent);pointer-events:none}
 #wexit{position:absolute;z-index:3;right:12px;top:max(12px,env(safe-area-inset-top));padding:8px 12px;background:rgba(var(--scrim),.8)}
+
+/* ---------- Музыка и мессенджер ---------- */
+.page{max-width:680px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
+.phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.phead .eyebrow{margin:0}
+.add{display:grid;gap:4px;margin-bottom:14px}
+.add input{font-size:16px}
+.add .btn{margin-top:10px}
+.add .link{justify-self:start}
+.pstage{width:100%;aspect-ratio:16/9;background:#000;margin-bottom:14px}
+.pstage.sc{aspect-ratio:auto;height:120px}
+.pstage iframe{width:100%;height:100%;border:0;display:block}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;align-items:center;gap:14px;padding:12px 0 12px 12px;border-bottom:1px solid var(--line);border-left:2px solid transparent}
+.list li.on{border-left-color:var(--accent)}
+.list .t{flex:1;min-width:0}
+.list b{display:block;font-weight:600;overflow-wrap:anywhere}
+.list small{color:var(--dim)}
+#shuf{padding:0 8px}
+#shuf.on{color:var(--accent)}
+body.chat{position:fixed;inset:0;width:100%;overflow:hidden}
+#app:not(.page){max-width:680px;margin:0 auto;display:flex;flex-direction:column;height:100vh;height:100dvh;padding:max(12px,env(safe-area-inset-top)) 14px 0}
+#msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding:8px 0;-webkit-overflow-scrolling:touch}
+#older{align-self:center}
+.msg{max-width:82%;display:flex;flex-direction:column}
+.msg.me{align-self:flex-end;align-items:flex-end}
+.msg.them{align-self:flex-start}
+.bub{padding:9px 13px;border-radius:16px;background:rgba(var(--scrim),.82);border:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
+.me .bub{background:var(--accent);color:rgb(var(--scrim));border-color:transparent;border-bottom-right-radius:4px}
+.them .bub{border-bottom-left-radius:4px}
+.msg small{font-size:11px;color:var(--dim);margin:2px 6px 0}
+.rx{font-size:14px;margin:2px 6px 0}
+.act{display:none;gap:6px;margin-top:4px;flex-wrap:wrap}
+.msg.open .act{display:flex}
+.act button{padding:4px 10px;border:1px solid var(--line);border-radius:14px;font-size:14px;background:rgba(var(--scrim),.85)}
+#typing{min-height:20px;font-size:12px;color:var(--dim)}
+#app .msg#cm,#cm{margin:0;min-height:0}
+.cform{display:flex;gap:8px;align-items:flex-end;padding:8px 0 max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.cform textarea{flex:1;max-height:120px;resize:none;background:transparent;border:1px solid var(--line);border-radius:18px;padding:9px 14px;font-size:16px;line-height:1.35;outline:0}
+.cform textarea:focus{border-color:var(--accent)}
+.cform .btn{width:auto;flex:none;padding:10px 16px;border-radius:18px}
