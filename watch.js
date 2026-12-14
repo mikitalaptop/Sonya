@@ -198,12 +198,13 @@ function mkPeer(id) {
 if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) $("btn-share").hidden = true;
 $("btn-share").onclick = () => (shareStream ? stopShare() : startShare());
 async function startShare() {
-  try { shareStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true }); } catch { return; }
+  try { shareStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true, selfBrowserSurface: "exclude" }); } catch { return; }
   const v = shareStream.getVideoTracks()[0]; v.contentHint = "motion"; v.onended = stopShare;
   dropPlayer(); stopPeers();
-  $("stage").innerHTML = '<p class="ph">Ты показываешь экран</p>';
+  const pv = document.createElement("video"); pv.muted = true; pv.playsInline = true; pv.autoplay = true; pv.srcObject = shareStream;
+  $("stage").textContent = ""; $("stage").append(pv); pv.play().catch(() => {}); // твой предпросмотр без звука: звук идёт из самой вкладки
   $("btn-share").textContent = "Остановить показ";
-  say("В окне выбора включи «Поделиться звуком вкладки», иначе она не услышит звук.");
+  say("Выбирай вкладку с фильмом, не вкладку сайта, и включи «Поделиться звуком вкладки». Здесь видно то, что видит она, а звук идёт из вкладки с фильмом.");
   tosend({ t: "share-start" });
 }
 function stopShare() {
