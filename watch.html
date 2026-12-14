@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<title>Смотреть вместе</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg"></div>
+
+<section id="join" class="gate">
+  <p class="eyebrow">Смотреть вместе</p>
+  <h1>Наша комната</h1>
+  <form id="join-form" autocomplete="off">
+    <label for="code">Код комнаты (придумайте любой, лучше длинный)</label>
+    <input id="code" type="text" autocapitalize="none" autocorrect="off">
+    <label for="name">Твоё имя в чате</label>
+    <input id="name" type="text" maxlength="20">
+    <p class="msg" id="join-msg" role="alert"></p>
+    <button class="btn" type="submit">Войти</button>
+  </form>
+  <a class="link" href="./">Назад</a>
+</section>
+
+<section id="room" hidden>
+  <header class="wtop"><a class="link" href="./">Назад</a><span class="eyebrow" id="who"></span></header>
+  <form id="url-form" class="wrow">
+    <input id="url" type="url" placeholder="Ссылка: YouTube, RUTUBE, VK Видео, .mp4 или .m3u8" autocapitalize="none">
+    <button class="btn" type="submit">Включить</button>
+  </form>
+  <div class="stage" id="stage"></div>
+  <p class="msg" id="wmsg" role="alert"></p>
+  <div id="chat"></div>
+  <form id="chat-form" class="wrow">
+    <input id="cin" type="text" placeholder="Сообщение" autocomplete="off" enterkeyhint="send">
+    <button class="btn" type="submit">Отправить</button>
+  </form>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="watch.js"></script>
+</body>
+</html>

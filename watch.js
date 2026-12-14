@@ -1,0 +1,146 @@
+"use strict";
+/* Вставь сюда данные из Supabase: Project Settings → API */
+const SB_URL = "https://hhqdiagngubwjvasyjki.supabase.co";
+const SB_KEY = "sb_publishable_ptoIKii7sOGvN0TSbQOhEw_cY_77v2p";
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }
+};
+{ // тот же сезон, что и на главной
+  const s = store.get("season"), auto = ["winter", "winter", "spring", "spring", "spring", "summer", "summer", "summer", "autumn", "autumn", "autumn", "winter"][new Date().getMonth()];
+  document.documentElement.dataset.season = ["winter", "spring", "summer", "autumn"].includes(s) ? s : auto;
+}
+
+/* ---------- Плееры: каждый отдаёт play / pause / seek / time ---------- */
+const loadScript = (() => { const c = {}; return (src) => (c[src] ??= new Promise((ok, no) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = no; document.head.append(e); })); })();
+const frame = (box, src) => { const f = document.createElement("iframe"); f.src = src; f.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture"; f.allowFullscreen = true; box.append(f); return f; };
+
+const ADAPTERS = {
+  async yt(box, p, emit) {
+    if (!(window.YT && YT.Player)) await new Promise((r) => { window.onYouTubeIframeAPIReady = r; loadScript("https://www.youtube.com/iframe_api"); });
+    const holder = document.createElement("div"); box.append(holder);
+    return new Promise((res) => {
+      const pl = new YT.Player(holder, { videoId: p.id, playerVars: { playsinline: 1, rel: 0 }, events: {
+        onReady: () => res({ play: () => pl.playVideo(), pause: () => pl.pauseVideo(), seek: (t) => pl.seekTo(t, true), time: () => pl.getCurrentTime() || 0, destroy: () => pl.destroy() }),
+        onStateChange: (e) => { if (e.data === 1) emit("play"); else if (e.data === 2) emit("pause"); }
+      } });
+    });
+  },
+  async rt(box, p, emit) {
+    const f = frame(box, `https://rutube.ru/play/embed/${p.id}`), ac = new AbortController();
+    let t = 0;
+    const send = (type, data = {}) => f.contentWindow.postMessage(JSON.stringify({ type, data }), "*");
+    addEventListener("message", (e) => {
+      if (e.source !== f.contentWindow) return;
+      let m; try { m = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+      if (m.type === "player:currentTime") t = m.data.time;
+      else if (m.type === "player:changeState") { if (m.data.state === "playing") emit("play"); else if (m.data.state === "paused") emit("pause"); }
+    }, { signal: ac.signal });
+    return { play: () => send("player:play"), pause: () => send("player:pause"), seek: (x) => send("player:setCurrentTime", { time: x }), time: () => t, destroy: () => ac.abort() };
+  },
+  async vk(box, p, emit) {
+    const f = frame(box, `https://vk.com/video_ext.php?oid=${p.oid}&id=${p.id}&hd=2&js_api=1`);
+    await loadScript("https://vk.com/js/api/videoplayer.js");
+    const pl = VK.VideoPlayer(f); let t = 0;
+    pl.on("started", () => emit("play")); pl.on("resumed", () => emit("play")); pl.on("paused", () => emit("pause"));
+    pl.on("timeupdate", (e) => { t = typeof e === "number" ? e : e?.time ?? t; });
+    return { play: () => pl.play(), pause: () => pl.pause(), seek: (x) => pl.seek(x), time: () => t, destroy() {} };
+  },
+  async file(box, p, emit) {
+    const v = document.createElement("video"); v.controls = true; v.playsInline = true; box.append(v);
+    let hls;
+    if (/\.m3u8/i.test(p.url) && !v.canPlayType("application/vnd.apple.mpegurl")) {
+      await loadScript("https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js");
+      hls = new Hls(); hls.loadSource(p.url); hls.attachMedia(v);
+    } else v.src = p.url;
+    v.onplay = () => emit("play"); v.onpause = () => emit("pause");
+    return { play: () => v.play().catch(() => hint()), pause: () => v.pause(), seek: (x) => { v.currentTime = x; }, time: () => v.currentTime, destroy: () => hls && hls.destroy() };
+  }
+};
+function parse(u) {
+  let m;
+  if ((m = u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/))) return { kind: "yt", id: m[1] };
+  if ((m = u.match(/rutube\.ru\/(?:video|play\/embed)\/([0-9a-f]{32})/i))) return { kind: "rt", id: m[1] };
+  if ((m = u.match(/(?:vk\.com|vkvideo\.ru)\/video(-?\d+)_(\d+)/)) || (m = u.match(/video_ext\.php\?oid=(-?\d+)&id=(\d+)/))) return { kind: "vk", oid: m[1], id: m[2] };
+  if (/\.(mp4|webm|m3u8)(\?|#|$)/i.test(u)) return { kind: "file", url: u };
+  return null;
+}
+
+/* ---------- Синхронизация ---------- */
+let ch, me = "", pl = null, url = "", applying = false, pending = null, last = { t: 0, at: 0, playing: false };
+const send = (payload) => ch && ch.send({ type: "broadcast", event: "msg", payload });
+const say = (t) => { $("wmsg").textContent = t || ""; };
+const hint = () => say("Нажми play у себя: телефон не даёт запускать видео без твоего касания.");
+
+function emit(type) {
+  if (applying || !pl) return;
+  last = { t: pl.time(), at: Date.now(), playing: type === "play" };
+  send({ t: "state", playing: last.playing, time: last.t });
+}
+function applyState(s) {
+  if (!pl) { pending = s; return; }
+  last = { t: s.time, at: Date.now(), playing: s.playing };
+  applying = true;
+  pl.seek(s.time);
+  if (s.playing) pl.play(); else pl.pause();
+  setTimeout(() => { applying = false; }, 900);
+}
+setInterval(() => { // ручная перемотка: время ушло от ожидаемого
+  if (!pl || applying) return;
+  const exp = last.t + (last.playing ? (Date.now() - last.at) / 1000 : 0), cur = pl.time();
+  if (Math.abs(cur - exp) > 2) { last = { t: cur, at: Date.now(), playing: last.playing }; send({ t: "state", playing: last.playing, time: cur }); }
+}, 1000);
+
+async function loadMedia(u, broadcast) {
+  const p = parse(u);
+  if (!p) { say("Такая ссылка не поддерживается. Нужны YouTube, RUTUBE, VK Видео или прямая .mp4 / .m3u8."); return; }
+  if (/^http:/i.test(u)) { say("Ссылка начинается с http://, браузер её заблокирует. Нужна https://."); return; }
+  say("Загружаю…");
+  if (pl) { try { pl.destroy(); } catch {} pl = null; }
+  $("stage").textContent = ""; url = u; $("url").value = u;
+  try { pl = await ADAPTERS[p.kind]($("stage"), p, emit); } catch { say("Не получилось открыть это видео."); return; }
+  say("");
+  if (broadcast) send({ t: "load", url: u });
+  if (pending) { applyState(pending); pending = null; }
+}
+
+/* ---------- Чат ---------- */
+function addMsg(name, text, mine) {
+  const d = document.createElement("div"), b = document.createElement("b"), c = $("chat");
+  d.className = mine ? "mine" : ""; b.textContent = name; d.append(b, document.createTextNode(" " + text));
+  c.append(d); while (c.children.length > 150) c.firstChild.remove();
+  c.scrollTop = c.scrollHeight;
+}
+$("chat-form").onsubmit = (e) => {
+  e.preventDefault();
+  const t = $("cin").value.trim().slice(0, 500); if (!t) return;
+  addMsg(me, t, true); send({ t: "chat", name: me, text: t }); $("cin").value = "";
+};
+$("url-form").onsubmit = (e) => { e.preventDefault(); const u = $("url").value.trim(); if (u) loadMedia(u, true); };
+
+/* ---------- Вход в комнату ---------- */
+function onMsg(m) {
+  if (m.t === "chat") addMsg(m.name, m.text, false);
+  else if (m.t === "load") loadMedia(m.url, false);
+  else if (m.t === "state") applyState(m);
+  else if (m.t === "hello" && url && pl) { send({ t: "load", url }); setTimeout(() => send({ t: "state", playing: last.playing, time: pl.time() }), 2500); }
+}
+$("code").value = decodeURIComponent(location.hash.slice(1)) || store.get("wcode") || "";
+$("name").value = store.get("wname") || "";
+$("join-form").onsubmit = (e) => {
+  e.preventDefault();
+  const code = $("code").value.trim().toLowerCase().replace(/\s+/g, "-"), name = $("name").value.trim();
+  if (code.length < 4 || !name) { $("join-msg").textContent = "Нужен код (от 4 символов) и имя."; return; }
+  if (!window.supabase || SB_URL.startsWith("ВСТАВЬ")) { $("join-msg").textContent = "Сайт ещё не подключён к Supabase."; return; }
+  store.set("wcode", code); store.set("wname", name); me = name;
+  const sb = supabase.createClient(SB_URL, SB_KEY);
+  ch = sb.channel("room-" + code, { config: { broadcast: { self: false }, presence: { key: name + "-" + Math.random().toString(36).slice(2, 6) } } });
+  ch.on("broadcast", { event: "msg" }, ({ payload }) => onMsg(payload))
+    .on("presence", { event: "sync" }, () => { $("who").textContent = `В комнате: ${Object.keys(ch.presenceState()).length}`; })
+    .subscribe((st) => {
+      if (st === "SUBSCRIBED") { ch.track({ name }); send({ t: "hello" }); $("join").hidden = true; $("room").hidden = false; }
+      else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") $("join-msg").textContent = "Не удалось подключиться. Проверь ключи Supabase.";
+    });
+};
