@@ -1,149 +1,118 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ForSonya</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14110f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Для Сони</title>
+<link rel="preload" href="fonts/cormorant-garamond-cyrillic-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div class="bg"></div>
+<audio id="audio" preload="none" playsinline></audio>
 
-    <!-- ЭКРАН 1: ВВОД ПАРОЛЯ -->
-    <div id="screen-password" class="screen">
-        <h2>Привет, любимая! ✨</h2>
-        <p>Введи секретное слово, чтобы войти:</p>
-        <input type="password" id="password-input" placeholder="Пароль...">
-        <br>
-        <button onclick="checkPassword()">Войти</button>
-    </div>
+<section id="s-login" class="gate">
+  <p class="eyebrow">Только для Сони</p>
+  <h1>Привет, любимая</h1>
+  <form id="login-form" autocomplete="off">
+    <label for="pw">Секретное слово</label>
+    <input id="pw" type="password" autocapitalize="none" autocorrect="off" enterkeyhint="go">
+    <p class="msg" id="login-msg" role="alert"></p>
+    <button class="btn" type="submit">Войти</button>
+  </form>
+</section>
 
-    <!-- ЭКРАН 2: МУЗЫКАЛЬНАЯ ИГРА -->
-    <div id="screen-game" class="screen hidden">
-        <h2>Угадай песню 🎵</h2>
-        <p class="subtitle">Какая песня сейчас играет? Угадай её, чтобы открыть сайт!</p>
-        
-        <audio id="game-audio"></audio>
-        
-        <div id="music-options" class="options-container"></div>
-    </div>
+<section id="s-quiz" class="gate" hidden>
+  <p class="eyebrow">Вопрос <span id="quiz-n">1</span> из 3</p>
+  <h1>Какая песня играет?</h1>
+  <div id="quiz-options" class="stack"></div>
+  <p class="msg" id="quiz-msg" role="alert"></p>
+</section>
 
-    <!-- ЭКРАН 3: ГЛАВНЫЙ ЦЕНТР -->
-    <div id="screen-main" class="screen-main-wrapper hidden">
-        
-        <!-- Кнопка открытия бокового меню -->
-        <button id="menu-toggle-btn" class="hamburger-btn" onclick="toggleSidebar()">☰</button>
+<main id="s-main" hidden>
+  <header class="top">
+    <span class="eyebrow" id="season-name"></span>
+    <button class="link" data-open-menu>Меню</button>
+  </header>
 
-        <!-- БОКОВОЙ СЛАЙДЕР-МЕНЮ -->
-        <div id="sidebar-menu" class="sidebar">
-            <div class="sidebar-header">
-                <h3>Меню функций ✨</h3>
-                <span class="close-sidebar-btn" onclick="toggleSidebar()">&times;</span>
-            </div>
-            <div class="sidebar-content">
-                <!-- ПУНКТ 1: МУЗЫКАЛЬНЫЙ РАЗДЕЛ -->
-                <div class="sidebar-item">
-                    <div class="sidebar-menu-header" onclick="toggleMusicAccordion()">
-                        <span>🎵 Выбор трека</span>
-                        <span id="accordion-arrow" class="accordion-arrow">▼</span>
-                    </div>
-                    <!-- Скрытый по умолчанию подсписок для 10 песен -->
-                    <div id="sidebar-playlist" class="sidebar-playlist-links accordion-hidden">
-                        <!-- Сюда JS сам добавит 10 кликабельных песен -->
-                    </div>
-                </div>
-                
-                <!-- ПУНКТ 2: ЗАГОТОВКА ПОД БУДУЩУЮ ФУНКЦИЮ -->
-                <div class="sidebar-item future-item">
-                    <div class="sidebar-menu-header">
-                        <span>📸 Наша галерея</span>
-                        <span class="lock-badge">🔒</span>
-                    </div>
-                </div>
+  <p class="eyebrow">Мы вместе</p>
+  <div class="units big" id="t-big">
+    <div id="u-y"><b></b><span></span></div>
+    <div id="u-mo"><b></b><span></span></div>
+    <div id="u-d"><b></b><span></span></div>
+  </div>
+  <div class="units small" id="t-small">
+    <div id="u-h"><b></b><span></span></div>
+    <div id="u-mi"><b></b><span></span></div>
+    <div id="u-s"><b></b><span></span></div>
+  </div>
+  <p class="next" id="next"></p>
 
-                <!-- ПУНКТ 3: ЕЩЕ ОДНА ЗАГОТОВКА -->
-                <div class="sidebar-item future-item">
-                    <div class="sidebar-menu-header">
-                        <span>💌 Мои письма</span>
-                        <span class="lock-badge">🔒</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+  <ul class="rows">
+    <li><button data-open="jar">Баночка записок</button></li>
+    <li><button data-open="wheel">Колесо фортуны</button></li>
+    <li><button data-open="wish">Написать пожелание</button></li>
+    <li><button data-open="gallery">Наша галерея</button></li>
+  </ul>
+</main>
 
-        <!-- Центральная карточка с таймером и кнопками -->
-        <div class="screen main-card">
-            <h2 class="main-title">Мы вместе уже:</h2>
-            
-            <!-- Круглый счетчик времени -->
-            <div class="timer-circle">
-                <div class="timer-display">
-                    <span id="days">00</span><small>дн</small><br>
-                    <span id="time-hours">00:00:00</span>
-                </div>
-            </div>
-            
-            <div class="buttons-grid">
-                <button onclick="openJar()">🍯 Баночка записок</button>
-                <button onclick="spinWheel()">🎡 Колесо фортуны</button>
-                <button onclick="openWishes()">✍️ Написать пожелание</button>
-            </div>
-        </div>
+<div id="scrim" hidden></div>
+<aside id="menu" aria-hidden="true">
+  <div class="menu-head"><span class="eyebrow">Меню</span><button class="link" data-close-menu>Закрыть</button></div>
+  <button class="row" id="music-toggle" aria-expanded="false">Выбор трека</button>
+  <div id="playlist" hidden></div>
+  <button class="row" data-open="gallery">Наша галерея</button>
+  <button class="row" disabled>Мои письма <small>скоро</small></button>
+  <p class="eyebrow">Обои</p>
+  <div class="chips" id="seasons"></div>
+</aside>
 
-        <!-- ОТДЕЛЬНЫЙ ФИКСИРОВАННЫЙ НИЖНИЙ ПЛЕЕР -->
-        <div class="bottom-floating-player">
-            <div class="player-inside">
-                <div id="player-track-title" class="player-title-floating">Загрузка музыки...</div>
-                <div class="player-controls-floating">
-                    <button class="p-btn" onclick="prevTrack()">⏮</button>
-                    <button id="play-pause-btn" class="p-btn m-play-btn" onclick="togglePlay()">⏸</button>
-                    <button class="p-btn" onclick="nextTrack()">⏭</button>
-                </div>
-            </div>
-        </div>
+<div class="player" id="player" hidden>
+  <div class="ptitle" id="ptitle"></div>
+  <div class="pbtn">
+    <button id="prev" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button id="play" aria-label="Пауза/играть"><svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+    <button id="next-t" aria-label="Дальше"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+  </div>
+</div>
 
-    </div>
+<div class="modal" id="m-jar" hidden><div class="sheet">
+  <button class="link x" data-close>Закрыть</button>
+  <p class="eyebrow">Записка для тебя</p>
+  <p class="note" id="note"></p>
+  <button class="btn" id="note-more">Достать ещё одну</button>
+</div></div>
 
-    <!-- ВСПЛЫВАЮЩЕЕ ОКНО: БАНОЧКА ЗАПИСОК -->
-    <div id="modal-jar" class="modal hidden">
-        <div class="modal-content screen">
-            <span class="close-btn" onclick="closeJar()">&times;</span>
-            <div class="jar-icon">🍯</div>
-            <h3>Записка для тебя:</h3>
-            <p id="note-text" class="note-display">Нажми на кнопку ниже, чтобы достать записку...</p>
-            <button onclick="getRandomNote()">Достать еще одну ✨</button>
-        </div>
-    </div>
+<div class="modal" id="m-wheel" hidden><div class="sheet">
+  <button class="link x" data-close>Закрыть</button>
+  <p class="eyebrow">Колесо фортуны</p>
+  <div class="slot"><div id="strip"></div></div>
+  <button class="btn" id="spin">Крутить</button>
+</div></div>
 
-    <!-- ВСПЛЫВАЮЩЕЕ ОКНО: КОЛЕСО ФОРТУНЫ -->
-    <div id="modal-wheel" class="modal hidden">
-        <div class="modal-content screen">
-            <span class="close-btn" onclick="closeWheel()">&times;</span>
-            <h3>Колесо фортуны ✨</h3>
-            <p class="subtitle">Что тебя ждет сегодня?</p>
-            
-            <div class="wheel-slot">
-                <div class="slot-window">
-                    <div id="wheel-strip" class="slot-strip"></div>
-                </div>
-                <div class="slot-arrow">▶</div>
-            </div>
-            
-            <button id="spin-btn" onclick="startSpin()">Испытать удачу 🎰</button>
-        </div>
-    </div>
+<div class="modal" id="m-wish" hidden><div class="sheet">
+  <button class="link x" data-close>Закрыть</button>
+  <p class="eyebrow">Загадай желание</p>
+  <p class="lead">Напиши, что хочешь, и я обязательно исполню.</p>
+  <input id="wish" type="text" placeholder="Хочу на свидание, на ручки, киндер…" enterkeyhint="send">
+  <button class="btn" id="wish-send">Отправить</button>
+</div></div>
 
-    <!-- ВСПЛЫВАЮЩЕЕ ОКНО: КНИГА ПОЖЕЛАНИЙ -->
-    <div id="modal-wishes" class="modal hidden">
-        <div class="modal-content screen">
-            <span class="close-btn" onclick="closeWishes()">&times;</span>
-            <div class="wish-icon">✍️</div>
-            <h3>Загадай желание</h3>
-            <p class="subtitle">Напиши то, что ты хочешь, и я обязательно это исполню ❤️</p>
-            <input type="text" id="wish-input" placeholder="Хочу на свидание, на ручки, киндер..." style="width: 100%;">
-            <button onclick="sendWish()">Отправить любимому ✨</button>
-        </div>
-    </div>
+<div class="modal full" id="m-gallery" hidden><div class="sheet">
+  <div class="menu-head"><span class="eyebrow">Наша галерея</span><button class="link" data-close>Закрыть</button></div>
+  <p class="lead" id="g-empty" hidden>Здесь скоро появятся наши фотографии.</p>
+  <div class="grid" id="grid"></div>
+</div></div>
 
-    <script src="script.js"></script>
+<div class="lightbox" id="lb" hidden>
+  <img id="lb-img" alt="">
+  <div class="lb-bar"><button class="link" id="lb-prev">Назад</button><span id="lb-cap"></span><button class="link" id="lb-next">Дальше</button></div>
+  <button class="link x" id="lb-close">Закрыть</button>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

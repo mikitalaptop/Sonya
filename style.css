@@ -1,548 +1,95 @@
-/* ==========================================
-   1. ОБЩИЕ НАСТРОЙКИ И МОБИЛЬНЫЙ АДАПТИВ
-   ========================================== */
-* {
-    box-sizing: border-box;
-    -webkit-tap-highlight-color: transparent;
-}
+@font-face{font-family:Cormorant;font-weight:500;font-display:swap;src:url(fonts/cormorant-garamond-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Cormorant;font-weight:500;font-display:swap;src:url(fonts/cormorant-garamond-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Cormorant;font-weight:600;font-display:swap;src:url(fonts/cormorant-garamond-cyrillic-600-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Cormorant;font-weight:600;font-display:swap;src:url(fonts/cormorant-garamond-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Cormorant;font-style:italic;font-weight:500;font-display:swap;src:url(fonts/cormorant-garamond-cyrillic-500-italic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Cormorant;font-style:italic;font-weight:500;font-display:swap;src:url(fonts/cormorant-garamond-latin-500-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Onest;font-weight:400;font-display:swap;src:url(fonts/onest-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Onest;font-weight:400;font-display:swap;src:url(fonts/onest-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Onest;font-weight:600;font-display:swap;src:url(fonts/onest-cyrillic-600-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Onest;font-weight:600;font-display:swap;src:url(fonts/onest-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
 
-body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    /* Фоновое изображение лилий */
-    background: url('bg-lilies.jpg') no-repeat center center fixed;
-    background-size: cover;
-    color: #f5eff1; /* Светлый кремовый текст для темного фона */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    margin: 0;
-    padding: 20px;
-    overflow-x: hidden; /* Защита от горизонтального скролла */
-}
+:root{--ink:#f6efe6;--dim:rgba(246,239,230,.68);--line:rgba(246,239,230,.2);--serif:Cormorant,Georgia,serif;--sans:Onest,-apple-system,system-ui,sans-serif;
+  --bg:url(img/winter.jpg);--accent:#f1d9a0;--scrim:12,26,24}
+[data-season=spring]{--bg:url(img/spring.jpg);--accent:#f4b8c8;--scrim:40,16,28}
+[data-season=summer]{--bg:url(img/summer.jpg);--accent:#f4c872;--scrim:20,24,36}
+[data-season=autumn]{--bg:url(img/autumn.jpg);--accent:#eca83e;--scrim:38,21,8}
+[data-season=winter]{--bg:url(img/winter.jpg);--accent:#f1d9a0;--scrim:12,26,24}
 
-/* Контейнер для всего главного экрана */
-.screen-main-wrapper {
-    position: relative;
-    width: 100%;
-    min-height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding-bottom: 120px; /* Отступ, чтобы нижний плеер ничего не перекрывал */
-}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;background:rgb(var(--scrim))}
+body{margin:0;font:400 16px/1.5 var(--sans);color:var(--ink);min-height:100vh;min-height:100dvh;overscroll-behavior-y:none}
+.bg{position:fixed;inset:0;z-index:-1;background:var(--bg) center/cover no-repeat;transform:translateZ(0)}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(var(--scrim),.35),rgba(var(--scrim),.82))}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation}
+.eyebrow{margin:0 0 10px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+h1{margin:0 0 28px;font:500 40px/1.05 var(--serif)}
+.lead,.msg{color:var(--dim);margin:0 0 18px}
+.msg{min-height:1.5em;font-size:14px;color:var(--accent)}
+.link{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding:8px 0}
+.btn{display:block;width:100%;padding:15px;border:1px solid var(--accent);color:var(--accent);font-weight:600;letter-spacing:.04em;border-radius:4px;transition:background .2s,color .2s}
+.btn:active{background:var(--accent);color:rgb(var(--scrim))}
+.btn:disabled{opacity:.4}
+input{width:100%;padding:12px 0;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:18px;margin-bottom:8px;outline:0}
+input:focus{border-color:var(--accent)}
+label{font-size:13px;color:var(--dim)}
 
-/* ==========================================
-   2. ЭФФЕКТ МАТОВОГО СТЕКЛА (iOS GLASSMORPHISM)
-   ========================================== */
-.screen {
-    background: rgba(25, 15, 20, 0.55); /* Темная полупрозрачная подложка */
-    backdrop-filter: blur(25px) saturate(160%); /* Сильное размытие и сочность из iOS */
-    -webkit-backdrop-filter: blur(25px) saturate(160%);
-    padding: 35px 25px;
-    border-radius: 32px;
-    border: 1px solid rgba(255, 255, 255, 0.12); /* Тонкая стеклянная рамка */
-    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
-    text-align: center;
-    max-width: 360px;
-    width: 100%;
-    animation: iosFadeIn 0.6s cubic-bezier(0.25, 1, 0.5, 1);
-}
+.gate,main{max-width:440px;margin:0 auto;padding:max(48px,env(safe-area-inset-top)) 24px max(32px,env(safe-area-inset-bottom))}
+.gate{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center}
+.stack{display:grid;gap:10px}
+.stack button{text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:rgba(var(--scrim),.5)}
+.stack button:active{border-color:var(--accent)}
 
-.hidden {
-    display: none !important;
-}
+main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:56px}
+.top .eyebrow{margin:0}
+.units{display:flex;gap:22px;font-variant-numeric:tabular-nums}
+.units>div{display:flex;flex-direction:column}
+.units b{font:500 64px/1 var(--serif)}
+.units span{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-top:4px}
+.big{margin:4px 0 26px}
+.small b{font-size:34px}
+.next{margin:26px 0 44px;padding-top:16px;border-top:1px solid var(--line);color:var(--dim);font:italic 500 19px/1.3 var(--serif)}
+.rows{list-style:none;margin:0;padding:0}
+.rows button,.row{display:flex;justify-content:space-between;width:100%;padding:18px 0;border-bottom:1px solid var(--line);font:500 22px var(--serif);text-align:left}
+.rows button:active,.row:active{color:var(--accent)}
 
-/* ==========================================
-   3. КНОПКИ, ИНПУТЫ И ТЕКСТ
-   ========================================== */
-h2 {
-    font-size: 24px;
-    margin-top: 0;
-    color: #ffb3c6; /* Цвет лепестков лилии */
-    font-weight: 600;
-    letter-spacing: -0.5px;
-}
+#scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5)}
+#menu{position:fixed;z-index:21;top:0;bottom:0;left:0;width:min(84vw,340px);padding:max(24px,env(safe-area-inset-top)) 22px 24px;background:rgb(var(--scrim));border-right:1px solid var(--line);overflow-y:auto;transform:translateX(-102%);transition:transform .28s ease;visibility:hidden}
+#menu.open{transform:none;visibility:visible}
+.menu-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.row{font-size:20px}.row small{font:12px var(--sans);color:var(--dim);align-self:center}.row:disabled{color:var(--dim)}
+#playlist button{display:block;width:100%;text-align:left;padding:10px 0 10px 14px;font-size:14px;color:var(--dim);border-left:2px solid transparent}
+#playlist button.on{color:var(--accent);border-color:var(--accent)}
+#menu .eyebrow{margin-top:28px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:7px 14px;border:1px solid var(--line);border-radius:20px;font-size:13px}
+.chips button.on{border-color:var(--accent);color:var(--accent)}
 
-p {
-    color: #ddcfd3;
-    font-size: 15px;
-    line-height: 1.4;
-}
+.player{position:fixed;z-index:10;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:12px 20px max(12px,env(safe-area-inset-bottom));background:rgba(var(--scrim),.94);border-top:1px solid var(--line)}
+.ptitle{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbtn{display:flex;gap:4px}
+.pbtn button{width:44px;height:44px;display:grid;place-items:center}
+.pbtn svg{width:22px;height:22px;fill:var(--ink)}
+#play.paused .i-pause,#play:not(.paused) .i-play{display:none}
 
-.subtitle {
-    margin-bottom: 25px;
-}
-
-input {
-    padding: 14px;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
-    margin-bottom: 20px;
-    width: 100%;
-    text-align: center;
-    font-size: 17px;
-    outline: none;
-    transition: all 0.3s;
-}
-
-input:focus {
-    background: rgba(255, 255, 255, 0.15);
-    border-color: #ff4d79;
-}
-
-/* Фирменные винно-розовые полупрозрачные кнопки */
-button {
-    background: linear-gradient(135deg, rgba(168, 48, 86, 0.65), rgba(131, 31, 63, 0.65));
-    color: #fff6f8;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 16px 24px;
-    border-radius: 18px;
-    cursor: pointer;
-    font-size: 16px;
-    font-weight: 600;
-    width: 100%;
-    margin: 8px 0;
-    box-shadow: 0 8px 20px rgba(100, 20, 45, 0.25);
-    backdrop-filter: blur(5px);
-    -webkit-backdrop-filter: blur(5px);
-    transition: transform 0.1s, background 0.2s, box-shadow 0.2s;
-}
-
-button:active {
-    transform: scale(0.96);
-    background: linear-gradient(135deg, rgba(168, 48, 86, 0.9), rgba(131, 31, 63, 0.9));
-    box-shadow: 0 4px 10px rgba(100, 20, 45, 0.4);
-}
-
-.buttons-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-/* ==========================================
-   4. ТАЙМЕР И ИГРА
-   ========================================== */
-.timer-circle {
-    width: 210px;
-    height: 210px;
-    border-radius: 50%;
-    background: rgba(25, 15, 20, 0.3);
-    border: 2px solid rgba(255, 179, 198, 0.4);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin: 0 auto 30px auto;
-    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3);
-}
-
-#days {
-    font-size: 46px;
-    font-weight: 700;
-    color: #ff8fab;
-    letter-spacing: -1px;
-}
-
-.timer-display small {
-    font-size: 16px;
-    color: #ffb3c6;
-    margin-left: 4px;
-}
-
-#time-hours {
-    display: block;
-    margin-top: 5px;
-    font-size: 19px;
-    letter-spacing: 1px;
-    color: #e6d5da;
-}
-
-/* Варианты ответов викторины */
-.options-container button {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #ebdce0;
-    box-shadow: none;
-}
-
-.options-container button:active {
-    background: rgba(168, 48, 86, 0.4);
-}
-
-/* ==========================================
-   5. БОКОВОЕ МЕНЮ (SIDEBAR) И АККОРДЕОН
-   ========================================== */
-.hamburger-btn {
-    position: absolute !important; /* Меняем fixed на absolute, чтобы она уходила наверх при скролле */
-    top: 15px;
-    left: 15px;
-    width: 46px !important;
-    height: 46px !important;
-    border-radius: 14px !important;
-    background: rgba(25, 15, 20, 0.6) !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    font-size: 22px !important;
-    display: flex !important;
-    justify-content: center;
-    align-items: center;
-    padding: 0 !important;
-    margin: 0 !important;
-    z-index: 900;
-}
-
-.sidebar {
-    position: fixed;
-    top: 0;
-    left: -280px; /* Скрыто по умолчанию */
-    width: 280px;
-    height: 100%;
-    background: rgba(25, 15, 20, 0.85);
-    backdrop-filter: blur(25px) saturate(160%);
-    -webkit-backdrop-filter: blur(25px) saturate(160%);
-    border-right: 1px solid rgba(255, 255, 255, 0.1);
-    z-index: 2000;
-    transition: left 0.4s cubic-bezier(0.25, 1, 0.5, 1);
-    padding: 25px;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 15px 0 40px rgba(0,0,0,0.4);
-}
-
-.sidebar.open {
-    left: 0;
-}
-
-.sidebar-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 30px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    padding-bottom: 10px;
-}
-
-.sidebar-header h3 {
-    margin: 0;
-    font-size: 18px;
-    color: #ffb3c6;
-}
-
-.close-sidebar-btn {
-    font-size: 30px;
-    color: #ebdce0;
-    cursor: pointer;
-    line-height: 1;
-}
-
-/* ИСПРАВЛЕНИЕ: Новая иерархическая структура контейнера меню */
-.sidebar-content {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    overflow-y: auto; /* Вертикальный скролл для 10 песен */
-    height: 100%;
-    padding-bottom: 30px;
-}
-
-.sidebar-item {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 16px;
-    overflow: hidden;
-    transition: background 0.3s;
-}
-
-/* Шапка интерактивного пункта меню */
-.sidebar-menu-header {
-    padding: 16px;
-    font-size: 15px;
-    font-weight: 600;
-    color: #ebdce0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    cursor: pointer;
-}
-
-.sidebar-menu-header:active {
-    background: rgba(255, 255, 255, 0.05);
-}
-
-/* Анимированная стрелочка аккордеона */
-.accordion-arrow {
-    font-size: 12px;
-    color: #ff8fab;
-    transition: transform 0.3s ease;
-}
-
-.accordion-arrow.rotated {
-    transform: rotate(180deg);
-}
-
-/* Скрытый контейнер со списком 10 песен */
-.sidebar-playlist-links {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 0 12px 12px 12px;
-    max-height: 0;
-    opacity: 0;
-    overflow: hidden;
-    transition: max-height 0.4s ease, opacity 0.3s ease;
-}
-
-/* Класс плавного раскрытия списка песен */
-.sidebar-playlist-links.accordion-open {
-    max-height: 450px; /* Высота подстроена под 10 треков со скроллом */
-    opacity: 1;
-    overflow-y: auto;
-}
-
-/* Оформление кнопок треков внутри аккордеона */
-.playlist-item-btn {
-    background: rgba(25, 15, 20, 0.3) !important;
-    border: 1px solid rgba(255, 255, 255, 0.05) !important;
-    text-align: left !important;
-    padding: 12px 14px !important;
-    font-size: 13.5px !important;
-    border-radius: 10px !important;
-    margin: 0 !important;
-    color: #ddcfd3 !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.playlist-item-btn.active-track {
-    background: linear-gradient(135deg, rgba(168, 48, 86, 0.5), rgba(131, 31, 63, 0.5)) !important;
-    border-color: rgba(255, 143, 171, 0.4) !important;
-    color: #fff !important;
-    font-weight: bold;
-}
-
-/* Будущие закрытые функции */
-.future-item {
-    opacity: 0.4;
-    border-style: dashed;
-}
-
-.lock-badge {
-    font-size: 13px;
-}
-
-/* ==========================================
-   6. ФИКСИРОВАННЫЙ НИЖНИЙ ПЛЕЕР
-   ========================================== */
-.bottom-floating-player {
-    position: fixed;
-    bottom: 20px;
-    left: 0;
-    width: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 999;
-    padding: 0 20px;
-}
-
-.player-inside {
-    background: rgba(25, 15, 20, 0.75);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 24px;
-    padding: 12px 20px;
-    width: 100%;
-    max-width: 340px;
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 15px;
-}
-
-.player-title-floating {
-    font-size: 13px;
-    font-weight: 600;
-    color: #ebdce0;
-    max-width: 140px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.player-controls-floating {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.p-btn {
-    background: rgba(255, 255, 255, 0.06) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    color: #fff !important;
-    width: 38px !important;
-    height: 38px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    border-radius: 50% !important;
-    font-size: 13px !important;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    box-shadow: none !important;
-}
-
-.m-play-btn {
-    width: 44px !important;
-    height: 44px !important;
-    font-size: 16px !important;
-    background: linear-gradient(135deg, rgba(168, 48, 86, 0.5), rgba(131, 31, 63, 0.5)) !important;
-    display: inline-flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    padding: 0 !important;
-    line-height: 1 !important;
-}
-
-/* ==========================================
-   7. СТИЛИ МОДАЛЬНЫХ ОКН (БАНОЧКА, КОЛЕСО, ОКНА)
-   ========================================== */
-.modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 3000;
-    padding: 20px;
-}
-
-.modal-content {
-    position: relative;
-    background: rgba(20, 10, 15, 0.8) !important;
-    border: 1px solid rgba(255, 255, 255, 0.2) !important;
-}
-
-.close-btn {
-    position: absolute;
-    top: 10px;
-    right: 15px;
-    font-size: 34px;
-    color: #ffb3c6;
-    cursor: pointer;
-    z-index: 3100;
-    padding: 10px;
-    line-height: 1;
-}
-
-.jar-icon, .wish-icon, .wheel-icon {
-    font-size: 50px;
-    margin-bottom: 10px;
-}
-
-.jar-icon {
-    animation: float 3s ease-in-out infinite;
-}
-
-.note-display {
-    font-size: 18px;
-    font-style: italic;
-    color: #fff;
-    margin: 25px 0;
-    min-height: 60px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    transition: opacity 0.2s;
-}
-
-/* ==========================================
-   8. АНИМАЦИОННЫЙ БАРАБАН (СЛОТЫ КОЛЕСА)
-   ========================================== */
-.wheel-slot {
-    position: relative;
-    background: rgba(15, 5, 10, 0.4);
-    border: 1px solid rgba(255, 179, 198, 0.2);
-    border-radius: 20px;
-    padding: 10px;
-    margin: 25px 0;
-    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.slot-window {
-    width: 100%;
-    height: 60px;
-    overflow: hidden;
-    position: relative;
-    mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent);
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent);
-}
-
-.slot-strip {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    transition: transform 0.1s ease-out;
-}
-
-.slot-item {
-    height: 60px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-size: 17px;
-    font-weight: 600;
-    color: #ebdce0;
-}
-
-.screen.main-card {
-    margin-top: 60px; /* Сдвигает карточку с таймером вниз, освобождая место для полосок */
-}
-
-.slot-arrow {
-    position: absolute;
-    left: -15px;
-    color: #ff8fab;
-    font-size: 20px;
-    text-shadow: 0 0 8px rgba(255, 143, 171, 0.8);
-    animation: pulseArrow 1s ease-in-out infinite alternate;
-}
-
-.wheel-winner-active {
-    color: #fff !important;
-    text-shadow: 0 0 15px #ff4d79, 0 0 25px #ff8fab !important;
-    transform: scale(1.08);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-/* ==========================================
-   9. ВСЕ СИСТЕМНЫЕ АНИМАЦИИ
-   ========================================== */
-@keyframes iosFadeIn {
-    from { opacity: 0; transform: scale(1.04); filter: blur(4px); }
-    to { opacity: 1; transform: scale(1); filter: blur(0); }
-}
-
-@keyframes float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-10px); }
-}
-
-@keyframes pulseArrow {
-    from { transform: translateX(0); }
-    to { transform: translateX(4px); }
-}
+.modal{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}
+.sheet{position:relative;width:100%;max-width:440px;max-height:92vh;overflow-y:auto;padding:28px 24px max(28px,env(safe-area-inset-bottom));background:rgb(var(--scrim));border-top:1px solid var(--line);border-radius:14px 14px 0 0;animation:up .25s ease}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+.x{position:absolute;top:18px;right:24px}
+.note{min-height:110px;margin:0 0 22px;font:500 28px/1.2 var(--serif);transition:opacity .2s}
+.slot{height:56px;overflow:hidden;margin:6px 0 24px;border-block:1px solid var(--accent)}
+#strip{will-change:transform}
+#strip div{height:56px;display:flex;align-items:center;font:500 24px var(--serif);white-space:nowrap}
+#strip div.win{color:var(--accent)}
+.full{align-items:stretch}.full .sheet{max-width:none;max-height:none;height:100%;border-radius:0;padding-top:max(24px,env(safe-area-inset-top))}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:rgba(255,255,255,.06)}
+.lightbox{position:fixed;inset:0;z-index:40;background:#000;display:flex;align-items:center;justify-content:center;touch-action:pan-y}
+.lightbox img{max-width:100%;max-height:100%;object-fit:contain}
+.lightbox .x{top:max(14px,env(safe-area-inset-top))}
+.lb-bar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;padding:12px 20px max(12px,env(safe-area-inset-bottom));font-size:13px;color:var(--dim);background:linear-gradient(transparent,rgba(0,0,0,.7))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:360px){.units b{font-size:52px}.units{gap:16px}}
