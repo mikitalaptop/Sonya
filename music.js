@@ -36,9 +36,14 @@ gate("Наша музыка", (room, me) => {
     },
     async sc(box, it) {
       box.classList.add("sc"); await loadScript("https://w.soundcloud.com/player/api.js");
-      const f = mk("iframe"); f.allow = "autoplay"; f.src = "https://w.soundcloud.com/player/?auto_play=true&visual=false&url=" + encodeURIComponent(it.url); box.append(f);
+      const cleanUrl = it.url.split("?")[0];
+      const f = mk("iframe"); f.allow = "autoplay"; f.src = "https://w.soundcloud.com/player/?auto_play=true&visual=false&url=" + encodeURIComponent(cleanUrl); box.append(f);
       const w = SC.Widget(f);
-      w.bind(SC.Widget.Events.FINISH, next); w.bind(SC.Widget.Events.PLAY, () => setPlaying(true)); w.bind(SC.Widget.Events.PAUSE, () => setPlaying(false));
+      w.bind(SC.Widget.Events.READY, () => w.play());
+      w.bind(SC.Widget.Events.FINISH, next);
+      w.bind(SC.Widget.Events.PLAY, () => setPlaying(true));
+      w.bind(SC.Widget.Events.PAUSE, () => setPlaying(false));
+      w.bind(SC.Widget.Events.ERROR, () => msg("SoundCloud не смог загрузить трек. Убедись, что ссылка полная (soundcloud.com/...)."));
       return { play: () => w.play(), pause: () => w.pause(), destroy() {} };
     },
     async audio(box, it) {
@@ -67,22 +72,42 @@ gate("Наша музыка", (room, me) => {
   $("play").onclick = () => { if (!ctl) return step(1); if ($("play").classList.contains("paused")) ctl.play(); else ctl.pause(); };
   $("shuf").onclick = () => { shuffle = !shuffle; $("shuf").classList.toggle("on", shuffle); };
 
-  /* ---- Добавление и удаление ---- */
-  async function autoTitle(kind, u) {
+  /* ---- Разворачивание коротких ссылок и получение названия ---- */
+  async function resolveScAndTitle(kind, u) {
+    let finalUrl = u.split("?")[0];
+    let title = "";
     try {
-      const ep = kind === "yt" ? "https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + ytId(u)) : kind === "sc" ? "https://soundcloud.com/oembed?format=json&url=" + encodeURIComponent(u) : null;
-      if (ep) { const j = await (await fetch(ep)).json(); if (j.title) return j.title; }
+      if (kind === "yt") {
+        const res = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + ytId(u)));
+        const j = await res.json();
+        if (j.title) title = j.title;
+      } else if (kind === "sc") {
+        const res = await fetch("https://soundcloud.com/oembed?format=json&url=" + encodeURIComponent(u));
+        const j = await res.json();
+        if (j.title) title = j.title;
+        if (j.html) {
+          const m = j.html.match(/url=([^&"']+)/);
+          if (m) finalUrl = decodeURIComponent(m[1]).split("?")[0];
+        }
+      }
     } catch {}
-    return decodeURIComponent(u.split("/").pop().split("?")[0]) || "Трек без названия";
+    if (!title) title = decodeURIComponent(finalUrl.split("/").pop()) || "Трек без названия";
+    return { url: finalUrl, title };
   }
+
   $("add").onsubmit = async (e) => {
     e.preventDefault();
-    const u = $("url").value.trim(), kind = kindOf(u);
-    if (!kind || (kind === "yt" && !ytId(u))) { msg("Нужна ссылка на YouTube, SoundCloud или файл .mp3 / .ogg / .wav."); return; }
-    if (/^http:/i.test(u)) { msg("Ссылка начинается с http://, браузер её заблокирует. Нужна https://."); return; }
+    const rawUrl = $("url").value.trim(), kind = kindOf(rawUrl);
+    if (!kind || (kind === "yt" && !ytId(rawUrl))) { msg("Нужна ссылка на YouTube, SoundCloud или файл .mp3 / .ogg / .wav."); return; }
+    if (/^http:/i.test(rawUrl)) { msg("Ссылка начинается с http://, браузер её заблокирует. Нужна https://."); return; }
     msg("Добавляю…");
-    const title = $("ttl").value.trim() || (await autoTitle(kind, u));
-    const { data, error } = await sb.from("playlist").insert({ room, url: u, title: title.slice(0, 200), kind, added_by: me }).select().single();
+    const info = await resolveScAndTitle(kind, rawUrl);
+    if (kind === "sc" && /on\.soundcloud\.com/i.test(info.url)) {
+      msg("Не удалось автоматически раскрыть короткую ссылку https://soundcloud.com. Открой её в браузере и скопируй полную ссылку (soundcloud.com/...).");
+      return;
+    }
+    const title = $("ttl").value.trim() || info.title;
+    const { data, error } = await sb.from("playlist").insert({ room, url: info.url, title: title.slice(0, 200), kind, added_by: me }).select().single();
     if (error) { msg("Не получилось добавить. Проверь подключение и таблицы Supabase."); return; }
     addLocal(data); $("url").value = ""; $("ttl").value = ""; msg("");
   };
