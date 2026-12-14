@@ -27,10 +27,15 @@
 <section id="room" hidden>
   <header class="wtop"><a class="link" href="./">Назад</a><span class="eyebrow" id="who"></span></header>
   <form id="url-form" class="wrow">
-    <input id="url" type="url" placeholder="Ссылка: YouTube, RUTUBE, VK Видео, .mp4 или .m3u8" autocapitalize="none">
+    <input id="url" type="text" name="video-link" placeholder="Ссылка: YouTube, RUTUBE, VK Видео, .mp4 или .m3u8" autocomplete="off" autocapitalize="none" spellcheck="false">
     <button class="btn" type="submit">Включить</button>
   </form>
-  <div class="stage" id="stage"></div>
+  <div class="stagewrap" id="wrap">
+    <div class="stage" id="stage"></div>
+    <div id="toast" hidden></div>
+    <button class="link" id="wexit" hidden>Закрыть</button>
+  </div>
+  <div class="tools"><button class="link" id="btn-fs">На весь экран</button><button class="link" id="btn-share">Показать экран</button></div>
   <p class="msg" id="wmsg" role="alert"></p>
   <div id="chat"></div>
   <form id="chat-form" class="wrow">

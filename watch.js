@@ -1,7 +1,7 @@
 "use strict";
 /* Вставь сюда данные из Supabase: Project Settings → API */
-const SB_URL = "https://hhqdiagngubwjvasyjki.supabase.co";
-const SB_KEY = "sb_publishable_ptoIKii7sOGvN0TSbQOhEw_cY_77v2p";
+const SB_URL = "ВСТАВЬ_PROJECT_URL";
+const SB_KEY = "ВСТАВЬ_ANON_PUBLIC_KEY";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -97,7 +97,7 @@ async function loadMedia(u, broadcast) {
   const p = parse(u);
   if (!p) { say("Такая ссылка не поддерживается. Нужны YouTube, RUTUBE, VK Видео или прямая .mp4 / .m3u8."); return; }
   if (/^http:/i.test(u)) { say("Ссылка начинается с http://, браузер её заблокирует. Нужна https://."); return; }
-  say("Загружаю…");
+  say("Загружаю…"); if (shareStream) stopShare(); else stopPeers();
   if (pl) { try { pl.destroy(); } catch {} pl = null; }
   $("stage").textContent = ""; url = u; $("url").value = u;
   try { pl = await ADAPTERS[p.kind]($("stage"), p, emit); } catch { say("Не получилось открыть это видео."); return; }
@@ -122,10 +122,20 @@ $("url-form").onsubmit = (e) => { e.preventDefault(); const u = $("url").value.t
 
 /* ---------- Вход в комнату ---------- */
 function onMsg(m) {
-  if (m.t === "chat") addMsg(m.name, m.text, false);
+  if (m.to && m.to !== myId) return;
+  if (m.t === "chat") { addMsg(m.name, m.text, false); notify(m.name, m.text); }
+  else if (m.t === "share-start") onShareStart(m);
+  else if (m.t === "share-join") onShareJoin(m);
+  else if (m.t === "offer") onOffer(m);
+  else if (m.t === "answer") onAnswer(m);
+  else if (m.t === "ice") onIce(m);
+  else if (m.t === "share-stop") onShareStop();
   else if (m.t === "load") loadMedia(m.url, false);
   else if (m.t === "state") applyState(m);
-  else if (m.t === "hello" && url && pl) { send({ t: "load", url }); setTimeout(() => send({ t: "state", playing: last.playing, time: pl.time() }), 2500); }
+  else if (m.t === "hello") {
+    if (shareStream) tosend({ t: "share-start" });
+    if (url && pl) { send({ t: "load", url }); setTimeout(() => send({ t: "state", playing: last.playing, time: pl.time() }), 2500); }
+  }
 }
 $("code").value = decodeURIComponent(location.hash.slice(1)) || store.get("wcode") || "";
 $("name").value = store.get("wname") || "";
@@ -134,7 +144,7 @@ $("join-form").onsubmit = (e) => {
   const code = $("code").value.trim().toLowerCase().replace(/\s+/g, "-"), name = $("name").value.trim();
   if (code.length < 4 || !name) { $("join-msg").textContent = "Нужен код (от 4 символов) и имя."; return; }
   if (!window.supabase || SB_URL.startsWith("ВСТАВЬ")) { $("join-msg").textContent = "Сайт ещё не подключён к Supabase."; return; }
-  store.set("wcode", code); store.set("wname", name); me = name;
+  unlock(); store.set("wcode", code); store.set("wname", name); me = name;
   const sb = supabase.createClient(SB_URL, SB_KEY);
   ch = sb.channel("room-" + code, { config: { broadcast: { self: false }, presence: { key: name + "-" + Math.random().toString(36).slice(2, 6) } } });
   ch.on("broadcast", { event: "msg" }, ({ payload }) => onMsg(payload))
@@ -144,3 +154,83 @@ $("join-form").onsubmit = (e) => {
       else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") $("join-msg").textContent = "Не удалось подключиться. Проверь ключи Supabase.";
     });
 };
+
+/* ---------- Уведомления о сообщениях: звук, всплывашка, заголовок ---------- */
+let actx, toastTimer;
+function unlock() { actx ??= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); }
+document.addEventListener("pointerdown", unlock);
+function beep() {
+  if (!actx) return;
+  const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+  o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.27);
+}
+const isFull = () => document.fullscreenElement === $("wrap") || $("wrap").classList.contains("theater");
+function notify(name, text) {
+  beep();
+  if (isFull()) { const t = $("toast"); t.textContent = `${name}: ${text}`; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4500); }
+  if (document.hidden) document.title = "● Новое сообщение";
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) document.title = "Смотреть вместе"; });
+
+/* ---------- Свой полноэкранный режим (внутри него видно всплывашку с сообщением) ---------- */
+function syncFs() { $("wexit").hidden = !isFull(); if (!isFull()) $("toast").hidden = true; }
+$("btn-fs").onclick = () => {
+  const w = $("wrap"), req = w.requestFullscreen || w.webkitRequestFullscreen;
+  if (req) req.call(w); else { w.classList.add("theater"); syncFs(); }
+};
+$("wexit").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); $("wrap").classList.remove("theater"); syncFs(); };
+document.addEventListener("fullscreenchange", syncFs);
+
+/* ---------- Показ экрана (только с компьютера) ---------- */
+const myId = Math.random().toString(36).slice(2, 10);
+const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+const peers = {}; let shareStream = null;
+const tosend = (p) => send({ ...p, from: myId });
+function stopPeers() { for (const k in peers) { peers[k].close(); delete peers[k]; } }
+function dropPlayer() { if (pl) { try { pl.destroy(); } catch {} pl = null; } url = ""; pending = null; $("stage").textContent = ""; }
+function mkPeer(id) {
+  const pc = new RTCPeerConnection(ICE); peers[id] = pc;
+  pc.onicecandidate = (e) => { if (e.candidate) tosend({ t: "ice", to: id, c: e.candidate }); };
+  return pc;
+}
+if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) $("btn-share").hidden = true;
+$("btn-share").onclick = () => (shareStream ? stopShare() : startShare());
+async function startShare() {
+  try { shareStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true }); } catch { return; }
+  const v = shareStream.getVideoTracks()[0]; v.contentHint = "motion"; v.onended = stopShare;
+  dropPlayer(); stopPeers();
+  $("stage").innerHTML = '<p class="ph">Ты показываешь экран</p>';
+  $("btn-share").textContent = "Остановить показ";
+  say("В окне выбора включи «Поделиться звуком вкладки», иначе она не услышит звук.");
+  tosend({ t: "share-start" });
+}
+function stopShare() {
+  if (!shareStream) return;
+  shareStream.getTracks().forEach((t) => { t.onended = null; t.stop(); });
+  shareStream = null; stopPeers(); $("stage").textContent = ""; say("");
+  $("btn-share").textContent = "Показать экран"; tosend({ t: "share-stop" });
+}
+function onShareStart(m) { if (shareStream) return; dropPlayer(); stopPeers(); say("Подключаюсь к показу экрана…"); tosend({ t: "share-join", to: m.from }); }
+async function onShareJoin(m) {
+  if (!shareStream) return;
+  const pc = mkPeer(m.from);
+  shareStream.getTracks().forEach((t) => pc.addTrack(t, shareStream));
+  await pc.setLocalDescription(await pc.createOffer());
+  tosend({ t: "offer", to: m.from, sdp: pc.localDescription });
+}
+async function onOffer(m) {
+  const pc = mkPeer(m.from);
+  pc.ontrack = (e) => {
+    if ($("stage").querySelector("video")) return;
+    const v = document.createElement("video"); v.playsInline = true; v.controls = true; v.autoplay = true; v.srcObject = e.streams[0];
+    $("stage").textContent = ""; $("stage").append(v); say(""); v.play().catch(hint);
+  };
+  await pc.setRemoteDescription(m.sdp);
+  await pc.setLocalDescription(await pc.createAnswer());
+  tosend({ t: "answer", to: m.from, sdp: pc.localDescription });
+}
+async function onAnswer(m) { const pc = peers[m.from]; if (pc) await pc.setRemoteDescription(m.sdp); }
+async function onIce(m) { const pc = peers[m.from]; if (pc) try { await pc.addIceCandidate(m.c); } catch {} }
+function onShareStop() { stopPeers(); $("stage").textContent = ""; say("Показ экрана закончился."); }

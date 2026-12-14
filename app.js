@@ -5,6 +5,10 @@ const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }
 };
+const sess = {
+  get: (k) => { try { return sessionStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} }
+};
 const plural = (n, [a, b, c]) => { const m = n % 100, d = n % 10; return m > 10 && m < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; };
 const audio = $("audio");
 
@@ -41,8 +45,13 @@ function askQuiz() {
 function answer(o, q) {
   if (o !== q.t) { $("quiz-msg").textContent = "Не угадала. Прислушайся получше."; return; }
   if (++qi < quiz.length) return askQuiz();
-  show($("s-quiz"), false); show($("s-main")); show($("player"));
-  buildPlaylist(); loadTrack(0, true); tick(); startClock();
+  enterMain(true);
+}
+function enterMain(play) {
+  show($("s-login"), false); show($("s-quiz"), false); show($("s-main")); show($("player"));
+  buildPlaylist(); loadTrack(+sess.get("track") || 0, play);
+  $("play").classList.toggle("paused", !play);
+  tick(); startClock(); sess.set("in", "1");
 }
 
 /* ---------- Таймер ---------- */
@@ -87,7 +96,7 @@ function buildPlaylist() {
   $("playlist").querySelectorAll("button").forEach((b, i) => { b.textContent = PLAYLIST[i].title; });
 }
 function loadTrack(i, play) {
-  cur = (i + PLAYLIST.length) % PLAYLIST.length;
+  cur = (i + PLAYLIST.length) % PLAYLIST.length; sess.set("track", cur);
   audio.src = PLAYLIST[cur].src; $("ptitle").textContent = PLAYLIST[cur].title;
   $("playlist").querySelectorAll("button").forEach((b, j) => b.classList.toggle("on", j === cur));
   if (play) audio.play().catch(() => {});
@@ -174,3 +183,5 @@ $("lb-close").onclick = () => show($("lb"), false);
 let x0 = null;
 $("lb").addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
 $("lb").addEventListener("touchend", (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) showPhoto(gi + (dx < 0 ? 1 : -1)); x0 = null; }, { passive: true });
+
+if (sess.get("in") === "1") enterMain(false); // вернулись со страницы «Смотреть вместе»
