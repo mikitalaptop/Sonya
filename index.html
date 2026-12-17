@@ -60,7 +60,7 @@
     <li><button data-open="wish">Написать пожелание</button></li>
     <li><button data-open="gallery">Наша галерея</button></li>
     <li><a href="watch.html">Смотреть вместе</a></li>
-    <li><a href="music.html">Наша музыка</a></li>
+    <li><button data-open="music">Наша музыка</button></li>
     <li><a href="chat.html">Наш мессенджер</a></li>
   </ul>
 </main>
@@ -70,7 +70,7 @@
   <div class="menu-head"><span class="eyebrow">Меню</span><button class="link" data-close-menu>Закрыть</button></div>
   <button class="row" data-open="gallery">Наша галерея</button>
   <a class="row" href="watch.html">Смотреть вместе</a>
-  <a class="row" href="music.html">Наша музыка</a>
+  <button class="row" data-open="music">Наша музыка</button>
   <a class="row" href="chat.html">Наш мессенджер</a>
   <p class="eyebrow">Обои</p>
   <div class="chips" id="seasons"></div>
@@ -110,9 +110,51 @@
   <button class="link x" id="lb-close">Закрыть</button>
 </div>
 
+<div class="player" id="mbar" hidden>
+  <button class="ptitle" id="mtitle">Наша музыка</button>
+  <div class="pbtn">
+    <button data-ic="prev" id="mprev" aria-label="Назад"></button>
+    <button class="pp paused" data-ic="pp" id="mplay" aria-label="Играть или пауза"></button>
+    <button data-ic="next" id="mnext" aria-label="Дальше"></button>
+  </div>
+</div>
+
+<div class="modal full" id="m-music" hidden><div class="sheet">
+  <div class="menu-head"><span class="eyebrow">Наша музыка</span><button class="link" data-close>Закрыть</button></div>
+  <button class="btn" id="add-toggle" type="button">Добавить музыку</button>
+  <form id="add-wrap" class="add" autocomplete="off" hidden>
+    <div class="chips" id="who"><button type="button" data-w="Никита">Добавляет Никита</button><button type="button" data-w="Соня">Добавляет Соня</button></div>
+    <input id="url" type="text" name="track-link" placeholder="Ссылка: YouTube, SoundCloud или .mp3" autocapitalize="none" spellcheck="false">
+    <input id="ttl" type="text" name="track-title" placeholder="Название / исполнитель (можно пусто)">
+    <button class="btn" type="submit">Добавить в плейлист</button>
+    <button class="link" type="button" id="search">Найти на YouTube</button>
+  </form>
+  <p class="msg" id="mmsg" role="alert"></p>
+  <p class="lead" id="mempty" hidden>Плейлист пока пуст. Добавь первую песню.</p>
+  <ul class="list" id="mlist"></ul>
+</div></div>
+
+<div id="fp" hidden><div class="fp-in">
+  <div class="menu-head"><button class="link" id="fp-close">Свернуть</button><button class="link" id="fp-list">Список</button></div>
+  <div id="fp-cover"></div>
+  <div class="fp-title" id="fp-title"></div>
+  <div class="fp-artist" id="fp-artist"></div>
+  <input type="range" id="fp-seek" min="0" max="1000" value="0" aria-label="Перемотка">
+  <div class="fp-times"><span id="fp-cur">0:00</span><span id="fp-dur">0:00</span></div>
+  <div class="fp-ctl">
+    <button class="link" id="fp-shuf">Микс</button>
+    <button data-ic="prev" id="fp-prev" aria-label="Назад"></button>
+    <button class="pp paused" data-ic="pp" id="fp-play" aria-label="Играть или пауза"></button>
+    <button data-ic="next" id="fp-next" aria-label="Дальше"></button>
+    <span class="fp-gap"></span>
+  </div>
+</div></div>
+<div id="mbox" class="qbox" aria-hidden="true"></div>
+
 <script src="engines.js"></script>
 <script src="config.js"></script>
 <script src="data.js"></script>
+<script src="player.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

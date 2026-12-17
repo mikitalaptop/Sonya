@@ -80,6 +80,7 @@ function answer(o, q) {
 function enterMain() {
   show($("s-login"), false); show($("s-quiz"), false); show($("s-main"));
   tick(); startClock(); sess.set("in", "1");
+  if (window.initMusic) initMusic();
 }
 
 /* ---------- Таймер ---------- */
