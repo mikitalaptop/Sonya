@@ -1,7 +1,5 @@
 "use strict";
 const SRC = { yt: "YouTube", sc: "SoundCloud", audio: "Аудио" };
-const kindOf = (u) => (/(?:youtube\.com|youtu\.be)\//i.test(u) ? "yt" : /soundcloud\.com\//i.test(u) ? "sc" : /\.(mp3|ogg|wav|m4a)(\?|#|$)/i.test(u) ? "audio" : null);
-const ytId = (u) => (u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/) || [])[1];
 
 gate("Наша музыка", (room, me) => {
   $("app").hidden = false; $("player").hidden = false; $("sw").onclick = switchUser;
@@ -21,38 +19,7 @@ gate("Наша музыка", (room, me) => {
   }
   const addLocal = (r) => { if (!items.some((x) => x.id === r.id)) { items.push(r); items.sort((a, b) => b.id - a.id); render(); } };
 
-  /* ---- Движки: YouTube, SoundCloud, обычное аудио ---- */
-  const ENG = {
-    async yt(box, it) {
-      if (!(window.YT && YT.Player)) await new Promise((r) => { window.onYouTubeIframeAPIReady = r; loadScript("https://www.youtube.com/iframe_api"); });
-      const d = mk("div"); box.append(d);
-      return new Promise((res) => {
-        const p = new YT.Player(d, { videoId: ytId(it.url), playerVars: { playsinline: 1, autoplay: 1 }, events: {
-          onReady: (e) => { e.target.playVideo(); res({ play: () => p.playVideo(), pause: () => p.pauseVideo(), destroy: () => p.destroy() }); },
-          onStateChange: (e) => { if (e.data === 0) next(); else if (e.data === 1 || e.data === 2) setPlaying(e.data === 1); },
-          onError: () => { msg("YouTube не даёт играть этот трек, перехожу к следующему."); setTimeout(next, 1500); }
-        } });
-      });
-    },
-    async sc(box, it) {
-      box.classList.add("sc"); await loadScript("https://w.soundcloud.com/player/api.js");
-      const cleanUrl = it.url.split("?")[0];
-      const f = mk("iframe"); f.allow = "autoplay"; f.src = "https://w.soundcloud.com/player/?auto_play=true&visual=false&url=" + encodeURIComponent(cleanUrl); box.append(f);
-      const w = SC.Widget(f);
-      w.bind(SC.Widget.Events.READY, () => w.play());
-      w.bind(SC.Widget.Events.FINISH, next);
-      w.bind(SC.Widget.Events.PLAY, () => setPlaying(true));
-      w.bind(SC.Widget.Events.PAUSE, () => setPlaying(false));
-      w.bind(SC.Widget.Events.ERROR, () => msg("SoundCloud не смог загрузить трек. Убедись, что ссылка полная (soundcloud.com/...)."));
-      return { play: () => w.play(), pause: () => w.pause(), destroy() {} };
-    },
-    async audio(box, it) {
-      const a = new Audio(it.url);
-      a.onended = next; a.onplay = () => setPlaying(true); a.onpause = () => setPlaying(false);
-      a.play().catch(() => msg("Нажми play."));
-      return { play: () => a.play(), pause: () => a.pause(), destroy() { a.pause(); a.src = ""; } };
-    }
-  };
+  const ENG = makeEngines({ onEnd: () => next(), onState: setPlaying, onError: (t, skip) => { msg(t); if (skip) setTimeout(next, 1500); } });
   async function play(i) {
     const it = items[i]; if (!it) return;
     curId = it.id; msg(""); if (ctl) { try { ctl.destroy(); } catch {} ctl = null; }

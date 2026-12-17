@@ -10,7 +10,6 @@ const sess = {
   set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} }
 };
 const plural = (n, [a, b, c]) => { const m = n % 100, d = n % 10; return m > 10 && m < 20 ? c : d === 1 ? a : d > 1 && d < 5 ? b : c; };
-const audio = $("audio");
 
 /* ---------- Сезоны ---------- */
 const SEASONS = { winter: "Зима", spring: "Весна", summer: "Лето", autumn: "Осень" };
@@ -25,32 +24,51 @@ $("seasons").innerHTML = ["auto", ...Object.keys(SEASONS)].map((k) => `<button d
 $("seasons").onclick = (e) => { const k = e.target.dataset.s; if (k) { store.set("season", k); applySeason(k); } };
 applySeason(store.get("season"));
 
-/* ---------- Вход и викторина ---------- */
-let quiz = [], qi = 0;
-$("login-form").onsubmit = (e) => {
+/* ---------- Вход и викторина (песни берутся из «Нашей музыки») ---------- */
+const shuffle = (a) => [...a].sort(() => Math.random() - 0.5);
+let quiz = [], qi = 0, qctl = null, qOn = false;
+const ENG = makeEngines({
+  onEnd() {},
+  onState: (on) => { qOn = on; $("quiz-play").textContent = on ? "Пауза" : "Играть"; },
+  onError: (t) => { $("quiz-msg").textContent = t; }
+});
+async function loadTracks() {
+  try {
+    const room = ROOM.trim().toLowerCase().replace(/\s+/g, "-");
+    const r = await fetch(`${SB_URL}/rest/v1/playlist?room=eq.${encodeURIComponent(room)}&select=title,url,kind&limit=300`, { headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY } });
+    return r.ok ? (await r.json()).filter((t) => ENG[t.kind]) : [];
+  } catch { return []; }
+}
+$("login-form").onsubmit = async (e) => {
   e.preventDefault();
   if ($("pw").value.trim().toLowerCase() !== SECRET.toLowerCase()) { $("login-msg").textContent = "Неверное слово. Попробуй ещё раз, Сонечка."; return; }
-  const pick = [...PLAYLIST].sort(() => Math.random() - .5).slice(0, 3);
-  quiz = pick.map((t) => ({ t, opts: [t, ...PLAYLIST.filter((x) => x !== t).sort(() => Math.random() - .5).slice(0, 2)].sort(() => Math.random() - .5) }));
-  show($("s-login"), false); show($("s-quiz"));
-  askQuiz();
+  store.set("wcode", ROOM.trim().toLowerCase().replace(/\s+/g, "-")); // музыка и мессенджер откроются без повторного ввода кода
+  $("login-msg").textContent = "Одну секунду…";
+  const tracks = await loadTracks();
+  if (tracks.length < 2) return enterMain();          // в плейлисте мало песен: викторину пропускаем
+  quiz = shuffle(tracks).slice(0, 3).map((t) => ({ t, opts: shuffle([t, ...shuffle(tracks.filter((x) => x !== t)).slice(0, 2)]) }));
+  qi = 0; show($("s-login"), false); show($("s-quiz")); askQuiz();
 };
+function stopQuiz() { if (qctl) { try { qctl.destroy(); } catch {} qctl = null; } $("qbox").textContent = ""; qOn = false; }
 function askQuiz() {
-  const q = quiz[qi];
-  $("quiz-n").textContent = qi + 1; $("quiz-msg").textContent = "";
-  audio.src = q.t.src; audio.play().catch(() => {});
+  stopQuiz();
+  $("quiz-n").textContent = qi + 1; $("quiz-t").textContent = quiz.length; $("quiz-msg").textContent = ""; $("quiz-play").textContent = "Включить песню";
   const box = $("quiz-options"); box.textContent = "";
-  q.opts.forEach((o) => { const b = document.createElement("button"); b.textContent = o.title; b.onclick = () => answer(o, q); box.append(b); });
+  quiz[qi].opts.forEach((o) => { const b = document.createElement("button"); b.textContent = o.title; b.onclick = () => answer(o, quiz[qi]); box.append(b); });
 }
+$("quiz-play").onclick = async () => {
+  if (qctl) return qOn ? qctl.pause() : qctl.play();
+  $("quiz-msg").textContent = "";
+  const t = quiz[qi].t;
+  try { qctl = await ENG[t.kind]($("qbox"), t); } catch { $("quiz-msg").textContent = "Не удалось включить песню, нажми ещё раз."; }
+};
 function answer(o, q) {
-  if (o !== q.t) { $("quiz-msg").textContent = "Не угадала. Прислушайся получше."; return; }
+  if (o !== q.t) { $("quiz-msg").textContent = "Не угадала. Послушай ещё раз."; return; }
   if (++qi < quiz.length) return askQuiz();
-  enterMain(true);
+  stopQuiz(); enterMain();
 }
-function enterMain(play) {
-  show($("s-login"), false); show($("s-quiz"), false); show($("s-main")); show($("player"));
-  buildPlaylist(); loadTrack(+sess.get("track") || 0, play);
-  $("play").classList.toggle("paused", !play);
+function enterMain() {
+  show($("s-login"), false); show($("s-quiz"), false); show($("s-main"));
   tick(); startClock(); sess.set("in", "1");
 }
 
@@ -88,26 +106,6 @@ function startClock() {
   clearInterval(clock); clock = setInterval(tick, 1000);
   document.addEventListener("visibilitychange", () => { if (document.hidden) clearInterval(clock); else { tick(); clock = setInterval(tick, 1000); } });
 }
-
-/* ---------- Плеер ---------- */
-let cur = 0;
-function buildPlaylist() {
-  $("playlist").innerHTML = PLAYLIST.map((t, i) => `<button data-i="${i}"></button>`).join("");
-  $("playlist").querySelectorAll("button").forEach((b, i) => { b.textContent = PLAYLIST[i].title; });
-}
-function loadTrack(i, play) {
-  cur = (i + PLAYLIST.length) % PLAYLIST.length; sess.set("track", cur);
-  audio.src = PLAYLIST[cur].src; $("ptitle").textContent = PLAYLIST[cur].title;
-  $("playlist").querySelectorAll("button").forEach((b, j) => b.classList.toggle("on", j === cur));
-  if (play) audio.play().catch(() => {});
-}
-$("play").onclick = () => (audio.paused ? audio.play() : audio.pause());
-$("prev").onclick = () => loadTrack(cur - 1, true);
-$("next-t").onclick = () => loadTrack(cur + 1, true);
-audio.onended = () => { if (!$("s-main").hidden) loadTrack(cur + 1, true); };
-audio.onplay = audio.onpause = () => $("play").classList.toggle("paused", audio.paused);
-$("playlist").onclick = (e) => { const i = e.target.dataset.i; if (i != null) { loadTrack(+i, true); menu(false); } };
-$("music-toggle").onclick = (e) => { const o = $("playlist").hidden; show($("playlist"), o); e.currentTarget.setAttribute("aria-expanded", o); };
 
 /* ---------- Меню и окна ---------- */
 function menu(on) { $("menu").classList.toggle("open", on); $("menu").setAttribute("aria-hidden", !on); show($("scrim"), on); }
@@ -184,4 +182,4 @@ let x0 = null;
 $("lb").addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
 $("lb").addEventListener("touchend", (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) showPhoto(gi + (dx < 0 ? 1 : -1)); x0 = null; }, { passive: true });
 
-if (sess.get("in") === "1") enterMain(false); // вернулись со страницы «Смотреть вместе»
+if (sess.get("in") === "1") enterMain(); // вернулись со страницы «Смотреть вместе»

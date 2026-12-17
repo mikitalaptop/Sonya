@@ -14,7 +14,6 @@
 </head>
 <body>
 <div class="bg"></div>
-<audio id="audio" preload="none" playsinline></audio>
 
 <section id="s-login" class="gate">
   <p class="eyebrow">Только для Сони</p>
@@ -28,10 +27,12 @@
 </section>
 
 <section id="s-quiz" class="gate" hidden>
-  <p class="eyebrow">Вопрос <span id="quiz-n">1</span> из 3</p>
+  <p class="eyebrow">Вопрос <span id="quiz-n">1</span> из <span id="quiz-t">3</span></p>
   <h1>Какая песня играет?</h1>
+  <button class="btn" id="quiz-play" type="button">Включить песню</button>
   <div id="quiz-options" class="stack"></div>
   <p class="msg" id="quiz-msg" role="alert"></p>
+  <div id="qbox" class="qbox" aria-hidden="true"></div>
 </section>
 
 <main id="s-main" hidden>
@@ -67,25 +68,13 @@
 <div id="scrim" hidden></div>
 <aside id="menu" aria-hidden="true">
   <div class="menu-head"><span class="eyebrow">Меню</span><button class="link" data-close-menu>Закрыть</button></div>
-  <button class="row" id="music-toggle" aria-expanded="false">Выбор трека</button>
-  <div id="playlist" hidden></div>
   <button class="row" data-open="gallery">Наша галерея</button>
   <a class="row" href="watch.html">Смотреть вместе</a>
   <a class="row" href="music.html">Наша музыка</a>
   <a class="row" href="chat.html">Наш мессенджер</a>
-  <button class="row" disabled>Мои письма <small>скоро</small></button>
   <p class="eyebrow">Обои</p>
   <div class="chips" id="seasons"></div>
 </aside>
-
-<div class="player" id="player" hidden>
-  <div class="ptitle" id="ptitle"></div>
-  <div class="pbtn">
-    <button id="prev" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
-    <button id="play" aria-label="Пауза/играть"><svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
-    <button id="next-t" aria-label="Дальше"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-  </div>
-</div>
 
 <div class="modal" id="m-jar" hidden><div class="sheet">
   <button class="link x" data-close>Закрыть</button>
@@ -121,6 +110,8 @@
   <button class="link x" id="lb-close">Закрыть</button>
 </div>
 
+<script src="engines.js"></script>
+<script src="config.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>

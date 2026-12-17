@@ -42,7 +42,7 @@ label{font-size:13px;color:var(--dim)}
 .stack button{text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:4px;background:rgba(var(--scrim),.5)}
 .stack button:active{border-color:var(--accent)}
 
-main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+main{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:56px}
 .top .eyebrow{margin:0}
 .units{display:flex;gap:22px;font-variant-numeric:tabular-nums}
@@ -165,3 +165,7 @@ body.chat{position:fixed;inset:0;width:100%;overflow:hidden}
 .cform textarea{flex:1;max-height:120px;resize:none;background:transparent;border:1px solid var(--line);border-radius:18px;padding:9px 14px;font-size:16px;line-height:1.35;outline:0}
 .cform textarea:focus{border-color:var(--accent)}
 .cform .btn{width:auto;flex:none;padding:10px 16px;border-radius:18px}
+
+/* викторина: скрытый плеер и кнопка */
+.qbox{position:fixed;left:-320px;top:0;width:200px;height:200px;opacity:.01;pointer-events:none}
+#quiz-play{margin-bottom:16px}
