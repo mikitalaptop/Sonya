@@ -32,20 +32,30 @@ const ENG = makeEngines({
   onState: (on) => { qOn = on; $("quiz-play").textContent = on ? "Пауза" : "Играть"; },
   onError: (t) => { $("quiz-msg").textContent = t; }
 });
-async function loadTracks() {
+const roomKey = (s) => s.trim().toLowerCase().replace(/\s+/g, "-");
+async function loadTracks(room) {
   try {
-    const room = ROOM.trim().toLowerCase().replace(/\s+/g, "-");
     const r = await fetch(`${SB_URL}/rest/v1/playlist?room=eq.${encodeURIComponent(room)}&select=title,url,kind&limit=300`, { headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY } });
-    return r.ok ? (await r.json()).filter((t) => ENG[t.kind]) : [];
-  } catch { return []; }
+    if (!r.ok) return { err: "Supabase не ответил (код " + r.status + ")." , tracks: [] };
+    return { tracks: (await r.json()).filter((t) => ENG[t.kind]) };
+  } catch { return { err: "нет связи с Supabase.", tracks: [] }; }
 }
 $("login-form").onsubmit = async (e) => {
   e.preventDefault();
   if ($("pw").value.trim().toLowerCase() !== SECRET.toLowerCase()) { $("login-msg").textContent = "Неверное слово. Попробуй ещё раз, Сонечка."; return; }
-  store.set("wcode", ROOM.trim().toLowerCase().replace(/\s+/g, "-")); // музыка и мессенджер откроются без повторного ввода кода
   $("login-msg").textContent = "Одну секунду…";
-  const tracks = await loadTracks();
-  if (tracks.length < 2) return enterMain();          // в плейлисте мало песен: викторину пропускаем
+  // сначала код, под которым уже заходили на этом устройстве, потом ROOM из data.js
+  const rooms = [...new Set([store.get("wcode"), roomKey(ROOM)].filter(Boolean))];
+  let tracks = [], err = "";
+  for (const room of rooms) {
+    const r = await loadTracks(room);
+    if (r.err) err = r.err;
+    if (r.tracks.length >= 2) { tracks = r.tracks; store.set("wcode", room); break; }
+  }
+  if (tracks.length < 2) {   // викторину пропускаем, но говорим почему
+    $("login-msg").textContent = "Викторина пропущена: " + (err || "в плейлисте меньше двух песен или не совпал код комнаты (ROOM в data.js).");
+    return setTimeout(enterMain, 2500);
+  }
   quiz = shuffle(tracks).slice(0, 3).map((t) => ({ t, opts: shuffle([t, ...shuffle(tracks.filter((x) => x !== t)).slice(0, 2)]) }));
   qi = 0; show($("s-login"), false); show($("s-quiz")); askQuiz();
 };
