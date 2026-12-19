@@ -66,7 +66,10 @@
     if (error) { box.value = t; grow(); P("cm").textContent = "Не отправилось. Проверь интернет."; return; }
     put(data); bottom(); box.focus();
   }
-  function grow() { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 120) + "px"; fit(); }
+  function grow() { // +2 px рамки, иначе у поля появляется полоса прокрутки
+    box.style.height = "auto"; const h = box.scrollHeight + 2;
+    box.style.height = Math.min(h, 120) + "px"; box.style.overflowY = h > 120 ? "auto" : "hidden"; fit();
+  }
 
   let unread = 0, actx;
   const setUnread = (n) => { unread = n; document.querySelectorAll(".cdot").forEach((d) => { d.hidden = !n; }); };

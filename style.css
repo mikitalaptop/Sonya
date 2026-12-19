@@ -211,3 +211,9 @@ body:has(#m-music:not([hidden])) #mbar{z-index:35}
 .dot{display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--accent);vertical-align:middle;align-self:center}
 #logout{margin-top:26px;color:var(--dim)}
 #lwho{margin-bottom:14px}
+
+/* мессенджер: обои на месте, поле ввода без полосы прокрутки, страница сзади не прокручивается */
+.cview{background:transparent}
+.cview::before{content:"";position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:-1;background:linear-gradient(rgba(var(--scrim),.35),rgba(var(--scrim),.82)),var(--bg) center/cover no-repeat}
+.cform textarea{overflow-y:hidden;scrollbar-width:thin}
+html:has(.cview:not([hidden])),html:has(#fp:not([hidden])){overflow:hidden}
