@@ -9,18 +9,21 @@
 <link rel="preload" href="fonts/cormorant-garamond-cyrillic-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" type="image/jpeg" href="favicon.jpeg?v=2">
-<link rel="apple-touch-icon" href="favicon.jpeg?v=2">
-<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
+<link rel="manifest" href="manifest.json?v=3">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Н &amp; С">
 </head>
 <body>
 <div class="bg"></div>
 
-<section id="s-login" class="gate">
+<section id="s-login" class="gate" hidden>
   <p class="eyebrow">Только для Сони</p>
   <h1>Привет, любимая</h1>
-  <form id="login-form" autocomplete="off">
+  <form id="login-form" autocomplete="on">
+    <div class="chips" id="lwho"><button type="button" data-w="Никита">Я Никита</button><button type="button" data-w="Соня">Я Соня</button></div>
     <label for="pw">Секретное слово</label>
-    <input id="pw" type="password" autocapitalize="none" autocorrect="off" enterkeyhint="go">
+    <input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" enterkeyhint="go">
     <p class="msg" id="login-msg" role="alert"></p>
     <button class="btn" type="submit">Войти</button>
   </form>
@@ -38,7 +41,7 @@
 <main id="s-main" hidden>
   <header class="top">
     <span class="eyebrow" id="season-name"></span>
-    <button class="link" data-open-menu>Меню</button>
+    <button class="link" data-open-menu>Меню<i class="dot cdot" hidden></i></button>
   </header>
 
   <p class="eyebrow">Мы вместе</p>
@@ -61,7 +64,7 @@
     <li><button data-open="gallery">Наша галерея</button></li>
     <li><a href="watch.html">Смотреть вместе</a></li>
     <li><button data-open="music">Наша музыка</button></li>
-    <li><a href="chat.html">Наш мессенджер</a></li>
+    <li><button data-open="chat">Наш мессенджер<i class="dot cdot" hidden></i></button></li>
   </ul>
 </main>
 
@@ -71,9 +74,10 @@
   <button class="row" data-open="gallery">Наша галерея</button>
   <a class="row" href="watch.html">Смотреть вместе</a>
   <button class="row" data-open="music">Наша музыка</button>
-  <a class="row" href="chat.html">Наш мессенджер</a>
+  <button class="row" data-open="chat">Наш мессенджер<i class="dot cdot" hidden></i></button>
   <p class="eyebrow">Обои</p>
   <div class="chips" id="seasons"></div>
+  <button class="link" id="logout">Выйти из аккаунта</button>
 </aside>
 
 <div class="modal" id="m-jar" hidden><div class="sheet">
@@ -119,7 +123,7 @@
   </div>
 </div>
 
-<div class="modal full" id="m-music" hidden><div class="sheet">
+<div class="modal full" id="m-music" hidden><div class="mbg"></div><div class="sheet">
   <div class="menu-head"><span class="eyebrow">Наша музыка</span><button class="link" data-close>Закрыть</button></div>
   <button class="btn" id="add-toggle" type="button">Добавить музыку</button>
   <form id="add-wrap" class="add" autocomplete="off" hidden>
@@ -132,6 +136,17 @@
   <p class="msg" id="mmsg" role="alert"></p>
   <p class="lead" id="mempty" hidden>Плейлист пока пуст. Добавь первую песню.</p>
   <ul class="list" id="mlist"></ul>
+</div></div>
+
+<div class="cview" id="m-chat" hidden><div id="capp">
+  <header class="phead"><button class="link" data-close>Закрыть</button><span class="eyebrow">Наш мессенджер</span><button class="pp paused link" data-ic="pp" id="cplay" aria-label="Музыка: играть или пауза"></button></header>
+  <div id="msgs"><button class="link" id="older" hidden>Загрузить более старые</button></div>
+  <div id="typing" aria-live="polite"></div>
+  <p class="msg" id="cm" role="alert"></p>
+  <form class="cform" id="cform" autocomplete="off">
+    <textarea id="in" rows="1" placeholder="Сообщение" enterkeyhint="send"></textarea>
+    <button class="btn" id="sendb" type="submit">Отправить</button>
+  </form>
 </div></div>
 
 <div id="fp" hidden><div class="fp-in">
@@ -155,6 +170,7 @@
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="player.js"></script>
+<script src="chat.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

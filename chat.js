@@ -1,26 +1,26 @@
 "use strict";
-const EMO = ["♥", "👍", "😂", "😮"], PAGE = 60;
-gate("Наш мессенджер", (room, me) => {
-  const app = $("app"), list = $("msgs"), box = $("in");
-  app.hidden = false; $("sw").onclick = switchUser;
-  const other = me === "Никита" ? "Соня" : "Никита";
-  const sb = sbc(), map = new Map(); let oldest = null, ready = false, lastTyp = 0, typTimer;
-  const coarse = matchMedia("(pointer:coarse)").matches;
+/* Мессенджер внутри главной страницы: музыка не прерывается */
+(() => {
+  const P = (id) => document.getElementById(id);
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const LS = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  const EMO = ["♥", "👍", "😂", "😮"], PAGE = 60, map = new Map();
+  const view = P("m-chat"), list = P("msgs"), box = P("in"), coarse = matchMedia("(pointer:coarse)").matches;
+  let started = false, me = "", room = "", sb, ch, ready = false, lastTyp = 0, typTimer, oldest = null;
 
-  /* Высота = видимая область: клавиатура телефона не перекрывает поле ввода */
   const atBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 90;
   const bottom = () => { list.scrollTop = list.scrollHeight; };
-  function fit() {
-    const stick = atBottom();
-    app.style.height = (window.visualViewport ? visualViewport.height : innerHeight) + "px";
-    scrollTo(0, 0); if (stick) bottom();
+  function fit() { // высота = видимая область: клавиатура не перекрывает поле ввода
+    if (view.hidden) return;
+    const stick = atBottom(), v = window.visualViewport;
+    view.style.top = (v ? v.offsetTop : 0) + "px"; view.style.bottom = "auto"; view.style.height = (v ? v.height : innerHeight) + "px";
+    if (stick) bottom();
   }
-  if (window.visualViewport) { visualViewport.addEventListener("resize", fit); visualViewport.addEventListener("scroll", () => scrollTo(0, 0)); }
-  addEventListener("resize", fit); fit();
+  if (window.visualViewport) { visualViewport.addEventListener("resize", fit); visualViewport.addEventListener("scroll", fit); }
+  addEventListener("resize", fit);
 
-  /* Сообщения */
   function draw(m) {
-    const mine = m.sender === me, w = mk("div", "msg " + (mine ? "me" : "them")), b = mk("div", "bub", m.body);
+    const mine = m.sender === me, w = mk("div", "crow " + (mine ? "me" : "them")), b = mk("div", "bub", m.body);
     w.dataset.id = m.id;
     const time = new Date(m.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
     const rx = Object.values(m.reactions || {}).join(" "), act = mk("div", "act");
@@ -31,12 +31,13 @@ gate("Наш мессенджер", (room, me) => {
     w.append(mk("small", "", (mine ? "" : m.sender + " · ") + time), act);
     return w;
   }
-  function put(m, prepend) {
+  function put(m, top) {
     const old = map.get(m.id), el = draw(m);
     if (old) { el.classList.toggle("open", old.el.classList.contains("open")); old.el.replaceWith(el); }
-    else if (prepend === "top") list.insertBefore(el, $("older").nextSibling); else list.append(el);
+    else if (top) list.insertBefore(el, P("older").nextSibling); else list.append(el);
     map.set(m.id, { m, el });
   }
+  const drop = (id) => { const o = map.get(id); if (o) { o.el.remove(); map.delete(id); } };
   async function react(m, e) {
     const r = { ...(m.reactions || {}) }; if (r[me] === e) delete r[me]; else r[me] = e;
     m.reactions = r; put(m);
@@ -47,49 +48,57 @@ gate("Наш мессенджер", (room, me) => {
     const { error } = await sb.from("messages").delete().eq("id", m.id);
     if (!error) drop(m.id);
   }
-  function drop(id) { const o = map.get(id); if (o) { o.el.remove(); map.delete(id); } }
-
-  /* История */
   async function loadOlder(first) {
     let q = sb.from("messages").select("*").eq("room", room).order("id", { ascending: false }).limit(PAGE);
     if (oldest) q = q.lt("id", oldest);
     const { data, error } = await q;
-    if (error) { $("cm").textContent = "Не получилось загрузить. Проверь, что выполнен setup.sql."; return; }
+    if (error) { P("cm").textContent = "Не получилось загрузить сообщения."; return; }
     const h = list.scrollHeight;
-    data.forEach((m) => put(m, "top"));   // идём от новых к старым, каждое встаёт наверх
+    data.forEach((m) => put(m, true));
     if (data.length) oldest = data[data.length - 1].id;
-    $("older").hidden = data.length < PAGE;
+    P("older").hidden = data.length < PAGE;
     if (first) bottom(); else list.scrollTop += list.scrollHeight - h;
   }
-  $("older").onclick = () => loadOlder(false);
-  loadOlder(true);
-
-  /* Отправка */
   async function send() {
     const t = box.value.trim(); if (!t) return;
-    box.value = ""; grow(); $("cm").textContent = "";
+    box.value = ""; grow(); P("cm").textContent = "";
     const { data, error } = await sb.from("messages").insert({ room, sender: me, body: t.slice(0, 2000) }).select().single();
-    if (error) { box.value = t; grow(); $("cm").textContent = "Не отправилось. Проверь интернет."; return; }
+    if (error) { box.value = t; grow(); P("cm").textContent = "Не отправилось. Проверь интернет."; return; }
     put(data); bottom(); box.focus();
   }
-  $("cform").onsubmit = (e) => { e.preventDefault(); send(); };
-  $("sendb").onmousedown = (e) => e.preventDefault(); // поле не теряет фокус
-  box.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !coarse) { e.preventDefault(); send(); } };
   function grow() { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 120) + "px"; fit(); }
-  box.oninput = () => {
-    grow();
-    if (ready && Date.now() - lastTyp > 2000) { lastTyp = Date.now(); ch.send({ type: "broadcast", event: "typing", payload: { who: me } }); }
-  };
 
-  /* Realtime */
-  const ch = sb.channel("chat-" + room)
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `room=eq.${room}` }, (p) => { const stick = atBottom(); put(p.new); if (stick || p.new.sender === me) bottom(); })
-    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `room=eq.${room}` }, (p) => put(p.new))
-    .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, (p) => drop(p.old.id))
-    .on("broadcast", { event: "typing" }, ({ payload }) => {
-      if (payload.who === me) return;
-      $("typing").textContent = `${payload.who} печатает…`;
-      clearTimeout(typTimer); typTimer = setTimeout(() => { $("typing").textContent = ""; }, 3000);
-    })
-    .subscribe((s) => { ready = s === "SUBSCRIBED"; });
-});
+  let unread = 0, actx;
+  const setUnread = (n) => { unread = n; document.querySelectorAll(".cdot").forEach((d) => { d.hidden = !n; }); };
+  document.addEventListener("pointerdown", () => { actx ??= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); });
+  function ping() {
+    if (!actx) return;
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+    o.frequency.value = 660; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.32);
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !view.hidden) setUnread(0); });
+
+  async function start() {
+    started = true;
+    try { sb = await getSb(); } catch { started = false; P("cm").textContent = "Не удалось подключиться."; return; }
+    P("older").onclick = () => loadOlder(false);
+    P("cform").onsubmit = (e) => { e.preventDefault(); send(); };
+    P("sendb").onmousedown = (e) => e.preventDefault();
+    box.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !coarse) { e.preventDefault(); send(); } };
+    box.oninput = () => { grow(); if (ready && Date.now() - lastTyp > 2000) { lastTyp = Date.now(); ch.send({ type: "broadcast", event: "typing", payload: { who: me } }); } };
+    loadOlder(true);
+    ch = sb.channel("chat-" + room)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `room=eq.${room}` }, (p) => { const s = atBottom(), theirs = p.new.sender !== me; put(p.new); if (s || !theirs) bottom(); if (theirs && (view.hidden || document.hidden)) { setUnread(unread + 1); ping(); } })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `room=eq.${room}` }, (p) => put(p.new))
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, (p) => drop(p.old.id))
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (payload.who === me) return;
+        P("typing").textContent = `${payload.who} печатает…`;
+        clearTimeout(typTimer); typTimer = setTimeout(() => { P("typing").textContent = ""; }, 3000);
+      })
+      .subscribe((s) => { ready = s === "SUBSCRIBED"; });
+  }
+  window.initChat = () => { if (started) return; room = LS.get("wcode"); me = LS.get("who") || ""; if (room && me) start(); };
+  window.openChat = () => { fit(); setUnread(0); if (!started) { window.initChat(); if (!started) P("cm").textContent = "Сначала войди на сайт."; } bottom(); };
+})();

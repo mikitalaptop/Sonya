@@ -13,8 +13,19 @@
   const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   let sb, room, me = "", items = [], curId = null, ctl = null, shuffle = false, started = false, dragging = false, poll;
   const metaCache = new Map();
+  let sbp; // один общий клиент Supabase для музыки и мессенджера
+  window.getSb = () => (sbp ??= new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"; s.onload = () => ok(supabase.createClient(SB_URL, SB_KEY)); s.onerror = () => { sbp = null; no(); }; document.head.append(s); }));
+  const fill = () => P("fp-seek").style.setProperty("--p", P("fp-seek").value / 10 + "%");
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !P("fp").hidden) closeFp(); });
   const msg = (t) => { P("mmsg").textContent = t || ""; };
-  const setPlaying = (on) => ["mplay", "fp-play"].forEach((id) => P(id).classList.toggle("paused", !on));
+  const setPlaying = (on) => {
+    ["mplay", "fp-play", "cplay"].forEach((id) => P(id).classList.toggle("paused", !on));
+    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = on ? "playing" : "paused";
+  };
+  function setMedia(it, m) {
+    if (!("mediaSession" in navigator)) return;
+    navigator.mediaSession.metadata = new MediaMetadata({ title: it.title, artist: (m && m.artist) || SRC[it.kind], artwork: m && m.cover ? [{ src: m.cover, sizes: "512x512" }] : [] });
+  }
   const ENG = makeEngines({ onEnd: () => step(1), onState: setPlaying, onError: (t, skip) => { msg(t); if (skip) setTimeout(() => step(1), 1500); } });
 
   /* ---------- Список ---------- */
@@ -72,17 +83,17 @@
   }
   async function showMeta(it) {
     P("mtitle").textContent = P("fp-title").textContent = it.title;
-    P("fp-artist").textContent = SRC[it.kind]; setCover(null, it.title);
+    P("fp-artist").textContent = SRC[it.kind]; setCover(null, it.title); setMedia(it);
     const m = await getMeta(it); if (it.id !== curId) return;
     if (m.artist) P("fp-artist").textContent = m.artist;
-    setCover(m.cover, it.title, m.fb);
+    setCover(m.cover, it.title, m.fb); setMedia(it, m);
   }
 
   /* ---------- Большой плеер ---------- */
   function tick() {
     if (!ctl || dragging) return;
     const d = ctl.dur(), t = ctl.time();
-    P("fp-cur").textContent = fmt(t); P("fp-dur").textContent = fmt(d); P("fp-seek").value = d ? Math.round((t / d) * 1000) : 0;
+    P("fp-cur").textContent = fmt(t); P("fp-dur").textContent = fmt(d); P("fp-seek").value = d ? Math.round((t / d) * 1000) : 0; fill();
   }
   const openFp = () => { P("fp").hidden = false; tick(); poll = setInterval(tick, 500); };
   const closeFp = () => { P("fp").hidden = true; clearInterval(poll); };
@@ -131,20 +142,24 @@
     P("mbar").hidden = false;
     P("mprev").onclick = P("fp-prev").onclick = () => step(-1);
     P("mnext").onclick = P("fp-next").onclick = () => step(1);
-    P("mplay").onclick = P("fp-play").onclick = toggle;
+    if ("mediaSession" in navigator) {
+      const ms = navigator.mediaSession;
+      ms.setActionHandler("play", () => ctl && ctl.play()); ms.setActionHandler("pause", () => ctl && ctl.pause());
+      ms.setActionHandler("previoustrack", () => step(-1)); ms.setActionHandler("nexttrack", () => step(1));
+      try { ms.setActionHandler("seekto", (e) => ctl && ctl.seek(e.seekTime)); } catch {}
+    }
+    P("mplay").onclick = P("fp-play").onclick = P("cplay").onclick = toggle;
     P("mtitle").onclick = () => (curId ? openFp() : openList());
     P("fp-close").onclick = closeFp; P("fp-list").onclick = () => { closeFp(); openList(); };
     P("fp-shuf").onclick = () => { shuffle = !shuffle; P("fp-shuf").classList.toggle("on", shuffle); };
-    P("fp-seek").oninput = () => { dragging = true; P("fp-cur").textContent = fmt((P("fp-seek").value / 1000) * (ctl ? ctl.dur() : 0)); };
+    P("fp-seek").oninput = () => { dragging = true; P("fp-cur").textContent = fmt((P("fp-seek").value / 1000) * (ctl ? ctl.dur() : 0)); fill(); };
     P("fp-seek").onchange = () => { if (ctl) ctl.seek((P("fp-seek").value / 1000) * ctl.dur()); dragging = false; };
     P("add-toggle").onclick = () => setForm(P("add-wrap").hidden);
     P("add-wrap").onsubmit = add;
     P("search").onclick = () => open("https://www.youtube.com/results?search_query=" + encodeURIComponent(P("ttl").value.trim()), "_blank", "noopener");
     const chips = P("who"), mark = () => chips.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.w === me));
     chips.onclick = (e) => { if (e.target.dataset.w) { me = e.target.dataset.w; LS.set("who", me); mark(); } }; mark();
-    try { await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"; s.onload = ok; s.onerror = no; document.head.append(s); }); }
-    catch { msg("Не удалось загрузить музыку."); return; }
-    sb = supabase.createClient(SB_URL, SB_KEY);
+    try { sb = await getSb(); } catch { msg("Не удалось загрузить музыку."); return; }
     const { data, error } = await sb.from("playlist").select("*").eq("room", room).order("id", { ascending: false });
     if (error) { msg("Не получилось загрузить плейлист."); return; }
     items = data; render();

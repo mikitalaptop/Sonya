@@ -1,4 +1,5 @@
-const SECRET = "таксики";
+/* Аккаунты создаются в Supabase → Authentication → Users. Пароль хранится только там. */
+const ACCOUNTS = { "Никита": "nikita@sonya-site.com", "Соня": "sonya@sonya-site.com" };
 const ROOM = "таксики"; // код комнаты из «Нашей музыки» и мессенджера; если там другой, впиши его сюда
 const START = new Date(2025, 5, 21, 18, 30); // 21 июня 2025, 18:30 (месяцы с 0)
 const TG_USER = "mikitabear";

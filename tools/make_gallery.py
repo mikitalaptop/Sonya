@@ -3,6 +3,10 @@
 Подписи можно потом дописать в поле "cap" прямо в photos.json. Нужен Pillow: pip install pillow"""
 import json, os, datetime
 from PIL import Image, ImageOps
+try:  # фото с iPhone (.heic): pip install pillow-heif
+    from pillow_heif import register_heif_opener; register_heif_opener()
+except ImportError:
+    pass
 G = os.path.join(os.path.dirname(__file__), "..", "gallery")
 src = os.path.join(G, "originals")
 for d in ("full", "thumb"): os.makedirs(os.path.join(G, d), exist_ok=True)

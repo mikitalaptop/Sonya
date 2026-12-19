@@ -35,16 +35,12 @@ const ENG = makeEngines({
 const roomKey = (s) => s.trim().toLowerCase().replace(/\s+/g, "-");
 async function loadTracks(room) {
   try {
-    const r = await fetch(`${SB_URL}/rest/v1/playlist?room=eq.${encodeURIComponent(room)}&select=title,url,kind&limit=300`, { headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY } });
-    if (!r.ok) return { err: "Supabase не ответил (код " + r.status + ")." , tracks: [] };
-    return { tracks: (await r.json()).filter((t) => ENG[t.kind]) };
-  } catch { return { err: "нет связи с Supabase.", tracks: [] }; }
+    const sb = await getSb();
+    const { data, error } = await sb.from("playlist").select("title,url,kind").eq("room", room).limit(300);
+    return error ? { err: "сервер не ответил.", tracks: [] } : { tracks: data.filter((t) => ENG[t.kind]) };
+  } catch { return { err: "нет связи с сервером.", tracks: [] }; }
 }
-$("login-form").onsubmit = async (e) => {
-  e.preventDefault();
-  if ($("pw").value.trim().toLowerCase() !== SECRET.toLowerCase()) { $("login-msg").textContent = "Неверное слово. Попробуй ещё раз, Сонечка."; return; }
-  $("login-msg").textContent = "Одну секунду…";
-  // сначала код, под которым уже заходили на этом устройстве, потом ROOM из data.js
+async function startQuiz() {
   const rooms = [...new Set([store.get("wcode"), roomKey(ROOM)].filter(Boolean))];
   let tracks = [], err = "";
   for (const room of rooms) {
@@ -52,13 +48,48 @@ $("login-form").onsubmit = async (e) => {
     if (r.err) err = r.err;
     if (r.tracks.length >= 2) { tracks = r.tracks; store.set("wcode", room); break; }
   }
-  if (tracks.length < 2) {   // викторину пропускаем, но говорим почему
-    $("login-msg").textContent = "Викторина пропущена: " + (err || "в плейлисте меньше двух песен или не совпал код комнаты (ROOM в data.js).");
+  if (tracks.length < 2) {   // викторину пропускаем
+    if ($("s-login").hidden) return enterMain();
+    $("login-msg").textContent = "Викторина пропущена: " + (err || "в плейлисте меньше двух песен.");
     return setTimeout(enterMain, 2500);
   }
   quiz = shuffle(tracks).slice(0, 3).map((t) => ({ t, opts: shuffle([t, ...shuffle(tracks.filter((x) => x !== t)).slice(0, 2)]) }));
   qi = 0; show($("s-login"), false); show($("s-quiz")); askQuiz();
+}
+
+/* ---------- Вход: аккаунт в Supabase, пароль хранится только там ---------- */
+let loginWho = store.get("who") || "";
+const markWho = () => $("lwho").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.w === loginWho));
+$("lwho").onclick = (e) => { if (e.target.dataset.w) { loginWho = e.target.dataset.w; markWho(); } };
+markWho();
+async function afterLogin(who) {
+  store.set("who", who); store.set("wcode", roomKey(ROOM));
+  if (sess.get("in") === "1") return enterMain();   // вернулись в той же вкладке
+  await startQuiz();
+}
+$("login-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const msg = (t) => { $("login-msg").textContent = t; };
+  if (!loginWho) return msg("Выбери, кто ты: Никита или Соня.");
+  msg("Входим…");
+  let sb; try { sb = await getSb(); } catch { return msg("Нет связи с сервером."); }
+  const { error } = await sb.auth.signInWithPassword({ email: ACCOUNTS[loginWho], password: $("pw").value.trim() });
+  if (error) return msg(/invalid|credentials/i.test(error.message) ? "Неверное слово. Попробуй ещё раз, Сонечка." : "Не получилось войти: " + error.message);
+  $("pw").value = ""; afterLogin(loginWho);
 };
+$("logout").onclick = async () => {
+  try { await (await getSb()).auth.signOut(); } catch {}
+  sess.set("in", ""); store.set("who", ""); location.reload();
+};
+(async function boot() {   // если на этом устройстве уже входили, пароль не спрашиваем
+  try {
+    const sb = await Promise.race([getSb(), new Promise((_, no) => setTimeout(no, 8000))]);
+    const { data } = await sb.auth.getSession();
+    const who = data.session && Object.keys(ACCOUNTS).find((k) => ACCOUNTS[k] === data.session.user.email);
+    if (who) return afterLogin(who);
+  } catch {}
+  show($("s-login"));
+})();
 function stopQuiz() { if (qctl) { try { qctl.destroy(); } catch {} qctl = null; } $("qbox").textContent = ""; qOn = false; }
 function askQuiz() {
   stopQuiz();
@@ -81,6 +112,7 @@ function enterMain() {
   show($("s-login"), false); show($("s-quiz"), false); show($("s-main"));
   tick(); startClock(); sess.set("in", "1");
   if (window.initMusic) initMusic();
+  if (window.initChat) initChat();
 }
 
 /* ---------- Таймер ---------- */
@@ -120,9 +152,9 @@ function startClock() {
 
 /* ---------- Меню и окна ---------- */
 function menu(on) { $("menu").classList.toggle("open", on); $("menu").setAttribute("aria-hidden", !on); show($("scrim"), on); }
-const openers = { jar: openJar, wheel: openWheel, wish: () => { $("wish").value = ""; }, gallery: openGallery };
+const openers = { jar: openJar, wheel: openWheel, wish: () => { $("wish").value = ""; }, gallery: openGallery, chat: () => window.openChat && openChat() };
 function openModal(name) { menu(false); show($("m-" + name)); if (openers[name]) openers[name](); }
-function closeModals() { if (spinning) return; document.querySelectorAll(".modal").forEach((m) => show(m, false)); }
+function closeModals() { if (spinning) return; document.querySelectorAll(".modal,.cview").forEach((m) => show(m, false)); }
 document.addEventListener("click", (e) => {
   const t = e.target;
   if (t.closest("[data-open-menu]")) menu(true);
@@ -193,4 +225,5 @@ let x0 = null;
 $("lb").addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
 $("lb").addEventListener("touchend", (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) showPhoto(gi + (dx < 0 ? 1 : -1)); x0 = null; }, { passive: true });
 
-if (sess.get("in") === "1") enterMain(); // вернулись со страницы «Смотреть вместе»
+
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });

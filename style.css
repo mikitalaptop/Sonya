@@ -62,8 +62,6 @@ body:has(#mbar:not([hidden])) main{padding-bottom:calc(100px + env(safe-area-ins
 #menu.open{transform:none;visibility:visible}
 .menu-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .row{font-size:20px}.row small{font:12px var(--sans);color:var(--dim);align-self:center}.row:disabled{color:var(--dim)}
-#playlist button{display:block;width:100%;text-align:left;padding:10px 0 10px 14px;font-size:14px;color:var(--dim);border-left:2px solid transparent}
-#playlist button.on{color:var(--accent);border-color:var(--accent)}
 #menu>.eyebrow{margin-top:28px}
 .menu-head .eyebrow,.menu-head .link{margin:0;padding:8px 0;line-height:1}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -75,7 +73,6 @@ body:has(#mbar:not([hidden])) main{padding-bottom:calc(100px + env(safe-area-ins
 .pbtn{display:flex;gap:4px}
 .pbtn button{width:44px;height:44px;display:grid;place-items:center}
 .pbtn svg{width:22px;height:22px;fill:var(--ink)}
-#play.paused .i-pause,#play:not(.paused) .i-play{display:none}
 
 .modal{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}
 .sheet{position:relative;width:100%;max-width:440px;max-height:92vh;overflow-y:auto;padding:28px 24px max(28px,env(safe-area-inset-bottom));background:rgb(var(--scrim));border-top:1px solid var(--line);border-radius:14px 14px 0 0;animation:up .25s ease}
@@ -126,47 +123,44 @@ input:-webkit-autofill,input:-webkit-autofill:focus{-webkit-text-fill-color:var(
 #toast{position:absolute;z-index:3;left:12px;top:max(12px,env(safe-area-inset-top));max-width:70%;padding:8px 12px;font-size:14px;background:rgba(var(--scrim),.9);border-left:2px solid var(--accent);pointer-events:none}
 #wexit{position:absolute;z-index:3;right:12px;top:max(12px,env(safe-area-inset-top));padding:8px 12px;background:rgba(var(--scrim),.8)}
 
-/* ---------- Музыка и мессенджер ---------- */
-.page{max-width:680px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
-.phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+/* ---------- Списки и мессенджер ---------- */
+.phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .phead .eyebrow{margin:0}
+.phead .pp{padding:0 4px;display:grid;place-items:center}
+.phead .pp svg{width:22px;height:22px;fill:var(--ink)}
 .add{display:grid;gap:4px;margin-bottom:14px}
 .add input{font-size:16px}
 .add .btn{margin-top:10px}
 .add .link{justify-self:start}
-.pstage{width:100%;aspect-ratio:16/9;background:#000;margin-bottom:14px}
-.pstage.sc{aspect-ratio:auto;height:120px}
-.pstage iframe{width:100%;height:100%;border:0;display:block}
+.add .chips{margin-bottom:8px}
 .list{list-style:none;margin:0;padding:0}
 .list li{display:flex;align-items:center;gap:14px;padding:12px 0 12px 12px;border-bottom:1px solid var(--line);border-left:2px solid transparent}
 .list li.on{border-left-color:var(--accent)}
 .list .t{flex:1;min-width:0}
 .list b{display:block;font-weight:600;overflow-wrap:anywhere}
 .list small{color:var(--dim)}
-#shuf{padding:0 8px}
-#shuf.on{color:var(--accent)}
-body.chat{position:fixed;inset:0;width:100%;overflow:hidden}
-#app:not(.page){max-width:680px;margin:0 auto;display:flex;flex-direction:column;height:100vh;height:100dvh;padding:max(12px,env(safe-area-inset-top)) 14px 0}
+.cview{position:fixed;left:0;right:0;top:0;bottom:0;z-index:40;background:rgb(var(--scrim))}
+#capp{max-width:680px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px 0}
+#cwho{margin:8px 0}
 #msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding:8px 0;-webkit-overflow-scrolling:touch}
 #older{align-self:center}
-.msg{max-width:82%;display:flex;flex-direction:column}
-.msg.me{align-self:flex-end;align-items:flex-end}
-.msg.them{align-self:flex-start}
+.crow{max-width:82%;display:flex;flex-direction:column}
+.crow.me{align-self:flex-end;align-items:flex-end}
+.crow.them{align-self:flex-start}
 .bub{padding:9px 13px;border-radius:16px;background:rgba(var(--scrim),.82);border:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
 .me .bub{background:var(--accent);color:rgb(var(--scrim));border-color:transparent;border-bottom-right-radius:4px}
 .them .bub{border-bottom-left-radius:4px}
-.msg small{font-size:11px;color:var(--dim);margin:2px 6px 0}
+.crow small{font-size:11px;color:var(--dim);margin:2px 6px 0}
 .rx{font-size:14px;margin:2px 6px 0}
 .act{display:none;gap:6px;margin-top:4px;flex-wrap:wrap}
-.msg.open .act{display:flex}
+.crow.open .act{display:flex}
 .act button{padding:4px 10px;border:1px solid var(--line);border-radius:14px;font-size:14px;background:rgba(var(--scrim),.85)}
 #typing{min-height:20px;font-size:12px;color:var(--dim)}
-#app .msg#cm,#cm{margin:0;min-height:0}
+#cm{margin:0;min-height:0}
 .cform{display:flex;gap:8px;align-items:flex-end;padding:8px 0 max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .cform textarea{flex:1;max-height:120px;resize:none;background:transparent;border:1px solid var(--line);border-radius:18px;padding:9px 14px;font-size:16px;line-height:1.35;outline:0}
 .cform textarea:focus{border-color:var(--accent)}
 .cform .btn{width:auto;flex:none;padding:10px 16px;border-radius:18px}
-
 /* викторина: скрытый плеер и кнопка */
 .qbox{position:fixed;left:-320px;top:0;width:200px;height:200px;opacity:.01;pointer-events:none}
 #quiz-play{margin-bottom:16px}
@@ -194,3 +188,26 @@ body:has(#m-music:not([hidden])) #mbar{z-index:35}
 .fp-gap{width:56px}
 #fp-play{width:72px;height:72px;border-radius:50%;background:var(--accent)}
 #fp-play svg{fill:rgb(var(--scrim));width:32px;height:32px}
+
+/* ползунок перемотки: свой трек и своя точка, ровно по центру полосы */
+#fp-seek{-webkit-appearance:none;appearance:none;display:block;width:100%;height:28px;margin:0;padding:0;border:0;background:transparent;--p:0%}
+#fp-seek::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--p),var(--line) var(--p))}
+#fp-seek::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6.5px;border:0;border-radius:50%;background:var(--accent)}
+#fp-seek::-moz-range-track{height:3px;border-radius:2px;background:var(--line)}
+#fp-seek::-moz-range-progress{height:3px;background:var(--accent)}
+#fp-seek::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--accent)}
+/* список музыки: обои с сайта, но размытые */
+:root{--bgblur:url(img/winter-blur.jpg)}
+[data-season=spring]{--bgblur:url(img/spring-blur.jpg)}
+[data-season=summer]{--bgblur:url(img/summer-blur.jpg)}
+[data-season=autumn]{--bgblur:url(img/autumn-blur.jpg)}
+[data-season=winter]{--bgblur:url(img/winter-blur.jpg)}
+#m-music{background:none}
+.mbg{position:absolute;inset:0;background:var(--bgblur) center/cover no-repeat}
+.mbg::after{content:"";position:absolute;inset:0;background:rgba(var(--scrim),.6)}
+#m-music .sheet{background:transparent;border:0}
+
+/* индикатор новых сообщений, выход */
+.dot{display:inline-block;width:8px;height:8px;margin-left:8px;border-radius:50%;background:var(--accent);vertical-align:middle;align-self:center}
+#logout{margin-top:26px;color:var(--dim)}
+#lwho{margin-bottom:14px}
