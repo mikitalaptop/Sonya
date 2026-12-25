@@ -217,3 +217,115 @@ body:has(#m-music:not([hidden])) #mbar{z-index:35}
 .cview::before{content:"";position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:-1;background:linear-gradient(rgba(var(--scrim),.35),rgba(var(--scrim),.82)),var(--bg) center/cover no-repeat}
 .cform textarea{overflow-y:hidden;scrollbar-width:thin}
 html:has(.cview:not([hidden])),html:has(#fp:not([hidden])){overflow:hidden}
+
+
+/* Смотреть вместе: адаптация к экранной клавиатуре iOS/Android. */
+html:has(#room:not([hidden])), body:has(#room:not([hidden])) { height:100%; overflow:hidden; }
+#room {
+  position:fixed;
+  top:var(--watch-top, 0px);
+  left:0;
+  right:0;
+  width:100%;
+  height:var(--watch-height, 100dvh);
+  max-height:var(--watch-height, 100dvh);
+  overflow:hidden;
+  overscroll-behavior:contain;
+  padding-top:max(8px, env(safe-area-inset-top));
+  padding-bottom:max(8px, env(safe-area-inset-bottom));
+}
+#chat { overscroll-behavior:contain; }
+#chat-form { flex:none; padding-bottom:2px; }
+#url-form, #chat-form { flex:none; }
+@media (max-height:520px) {
+  #room { padding-top:4px; padding-bottom:4px; }
+  .wtop { min-height:24px; }
+  .stage { max-height:38vh; }
+  .tools { margin:0; gap:14px; }
+  .tools .link { padding:4px 0; }
+  #wmsg { min-height:0; margin:0; font-size:12px; }
+}
+
+
+/* Внешние сайты: не показываем заведомо заблокированный iframe */
+.external-card {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100%;
+  padding: clamp(16px, 4vw, 28px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--ink);
+  text-align: center;
+  background: rgba(var(--scrim), .96);
+}
+.external-card p {
+  max-width: 440px;
+  margin: 0;
+  color: var(--dim);
+  line-height: 1.5;
+}
+.external-card .btn {
+  display: inline-flex;
+  width: auto;
+  text-decoration: none;
+  align-items: center;
+  justify-content: center;
+}
+
+/* При открытой мобильной клавиатуре оставляем видео и поле чата видимыми. */
+@media (max-width: 760px) {
+  html.watch-keyboard-open,
+  html.watch-keyboard-open body {
+    overflow: hidden;
+    height: 100%;
+  }
+  html.watch-keyboard-open #room {
+    position: fixed;
+    top: var(--watch-top, 0px);
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: var(--watch-height, 100dvh);
+    max-height: var(--watch-height, 100dvh);
+    min-height: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+    padding: 4px 10px max(4px, env(safe-area-inset-bottom));
+    gap: 2px;
+  }
+  html.watch-keyboard-open .wtop,
+  html.watch-keyboard-open #url-form,
+  html.watch-keyboard-open .tools,
+  html.watch-keyboard-open #wmsg,
+  html.watch-keyboard-open #chat {
+    display: none !important;
+  }
+  html.watch-keyboard-open .stagewrap {
+    flex: 0 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+  }
+  html.watch-keyboard-open .stage {
+    width: 100%;
+    height: auto;
+    max-height: min(34vh, 220px);
+    aspect-ratio: 16 / 9;
+  }
+  html.watch-keyboard-open #chat-form {
+    flex: 0 0 auto;
+    margin: 2px 0 0;
+    padding: 0 0 2px;
+  }
+  html.watch-keyboard-open #cin {
+    min-width: 0;
+    font-size: 16px;
+  }
+}
+
+/* счётчик новых сообщений */
+.dot{width:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;font:600 11px/18px var(--sans);text-align:center;color:rgb(var(--scrim))}

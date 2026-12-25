@@ -55,6 +55,10 @@
     if (error) { P("cm").textContent = "Не получилось загрузить сообщения."; return; }
     const h = list.scrollHeight;
     data.forEach((m) => put(m, true));
+    if (first) { // сообщения, пришедшие, пока сайт был закрыт
+      const seen = +LS.get("chat-seen") || 0, n = data.filter((m) => m.sender !== me && m.id > seen).length;
+      if (n && view.hidden) setUnread(n);
+    }
     if (data.length) oldest = data[data.length - 1].id;
     P("older").hidden = data.length < PAGE;
     if (first) bottom(); else list.scrollTop += list.scrollHeight - h;
@@ -72,7 +76,12 @@
   }
 
   let unread = 0, actx;
-  const setUnread = (n) => { unread = n; document.querySelectorAll(".cdot").forEach((d) => { d.hidden = !n; }); };
+  const setUnread = (n) => {
+    unread = n;
+    document.querySelectorAll(".cdot").forEach((d) => { d.hidden = !n; d.textContent = n > 9 ? "9+" : n; });
+    if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); }
+  };
+  const markSeen = () => { const ids = [...map.keys()]; if (ids.length) LS.set("chat-seen", Math.max(...ids)); };
   document.addEventListener("pointerdown", () => { actx ??= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); });
   function ping() {
     if (!actx) return;
@@ -80,7 +89,7 @@
     o.frequency.value = 660; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
     o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.32);
   }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !view.hidden) setUnread(0); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !view.hidden) { setUnread(0); markSeen(); } });
 
   async function start() {
     started = true;
@@ -92,7 +101,7 @@
     box.oninput = () => { grow(); if (ready && Date.now() - lastTyp > 2000) { lastTyp = Date.now(); ch.send({ type: "broadcast", event: "typing", payload: { who: me } }); } };
     loadOlder(true);
     ch = sb.channel("chat-" + room)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `room=eq.${room}` }, (p) => { const s = atBottom(), theirs = p.new.sender !== me; put(p.new); if (s || !theirs) bottom(); if (theirs && (view.hidden || document.hidden)) { setUnread(unread + 1); ping(); } })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `room=eq.${room}` }, (p) => { const s = atBottom(), theirs = p.new.sender !== me; put(p.new); if (s || !theirs) bottom(); if (theirs && (view.hidden || document.hidden)) { setUnread(unread + 1); ping(); } else markSeen(); })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages", filter: `room=eq.${room}` }, (p) => put(p.new))
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, (p) => drop(p.old.id))
       .on("broadcast", { event: "typing" }, ({ payload }) => {
@@ -103,5 +112,5 @@
       .subscribe((s) => { ready = s === "SUBSCRIBED"; });
   }
   window.initChat = () => { if (started) return; room = LS.get("wcode"); me = LS.get("who") || ""; if (room && me) start(); };
-  window.openChat = () => { fit(); setUnread(0); if (!started) { window.initChat(); if (!started) P("cm").textContent = "Сначала войди на сайт."; } bottom(); };
+  window.openChat = () => { fit(); setUnread(0); markSeen(); if (window.clearNotifs) clearNotifs(); if (!started) { window.initChat(); if (!started) P("cm").textContent = "Сначала войди на сайт."; } bottom(); };
 })();

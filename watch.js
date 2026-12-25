@@ -4,6 +4,44 @@ const SB_URL = "https://hhqdiagngubwjvasyjki.supabase.co";
 const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhocWRpYWduZ3Vid2p2YXN5amtpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNzE4NTEsImV4cCI6MjExMjg0Nzg1MX0.xB1_hg42XHlluu833MF2sHHuUDXd4FhnS0bnfCGY2Cs";
 
 const $ = (id) => document.getElementById(id);
+
+/* Мобильная клавиатура: привязываем комнату к видимой области экрана. */
+function updateWatchViewport() {
+  const vv = window.visualViewport;
+  const height = vv ? vv.height : window.innerHeight;
+  const top = vv ? vv.offsetTop : 0;
+  document.documentElement.style.setProperty("--watch-height", `${Math.max(240, height)}px`);
+  document.documentElement.style.setProperty("--watch-top", `${Math.max(0, top)}px`);
+}
+updateWatchViewport();
+window.addEventListener("resize", updateWatchViewport, { passive: true });
+function updateWatchKeyboardMode() {
+  const vv = window.visualViewport;
+  const reduced = vv && (window.innerHeight - vv.height > 120);
+  const chatFocused = document.activeElement === $("cin");
+  document.documentElement.classList.toggle("watch-keyboard-open", Boolean(reduced && chatFocused));
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", () => {
+    updateWatchViewport();
+    updateWatchKeyboardMode();
+  }, { passive: true });
+  window.visualViewport.addEventListener("scroll", updateWatchViewport, { passive: true });
+}
+document.addEventListener("focusin", (e) => {
+  if (e.target === $("cin")) {
+    requestAnimationFrame(() => {
+      updateWatchViewport();
+      updateWatchKeyboardMode();
+    });
+  }
+});
+document.addEventListener("focusout", () => {
+  setTimeout(() => {
+    updateWatchViewport();
+    updateWatchKeyboardMode();
+  }, 180);
+});
 const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }
@@ -48,6 +86,27 @@ const ADAPTERS = {
     pl.on("timeupdate", (e) => { t = typeof e === "number" ? e : e?.time ?? t; });
     return { play: () => pl.play(), pause: () => pl.pause(), seek: (x) => pl.seek(x), time: () => t, destroy() {} };
   },
+  async external(box, p) {
+    const card = document.createElement("div");
+    card.className = "external-card";
+    const title = document.createElement("strong");
+    title.textContent = "Этот сайт нельзя встроить в комнату";
+    const description = document.createElement("p");
+    description.textContent = "Kinogo запрещает показ своей страницы внутри другого сайта. Откройте фильм отдельно у каждого участника. Синхронизация паузы и перемотки для такого внешнего плеера пока недоступна.";
+    const link = document.createElement("a");
+    link.className = "btn";
+    link.href = p.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Открыть Kinogo отдельно";
+    card.append(title, description, link);
+    box.append(card);
+    return {
+      supportsSync: false,
+      play() {}, pause() {}, seek() {}, time: () => 0,
+      destroy() {}
+    };
+  },
   async file(box, p, emit) {
     const v = document.createElement("video"); v.controls = true; v.playsInline = true; box.append(v);
     let hls;
@@ -60,7 +119,14 @@ const ADAPTERS = {
   }
 };
 function parse(u) {
-  let m;
+  let m, parsed;
+  try { parsed = new URL(u); } catch { return null; }
+  if (parsed.protocol !== "https:") return null;
+  const host = parsed.hostname.toLowerCase();
+  const kinogoHosts = ["kinogo.online", "kinogo.no", "kinogohd.online", "kinogo.cc", "ikinogo.io", "kinogo.ec"];
+  if (kinogoHosts.some((domain) => host === domain || host.endsWith("." + domain))) {
+    return { kind: "external", url: parsed.href };
+  }
   if ((m = u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/))) return { kind: "yt", id: m[1] };
   if ((m = u.match(/rutube\.ru\/(?:video|play\/embed)\/([0-9a-f]{32})/i))) return { kind: "rt", id: m[1] };
   if ((m = u.match(/(?:vk\.com|vkvideo\.ru)\/video(-?\d+)_(\d+)/)) || (m = u.match(/video_ext\.php\?oid=(-?\d+)&id=(\d+)/))) return { kind: "vk", oid: m[1], id: m[2] };
@@ -81,6 +147,7 @@ function emit(type) {
 }
 function applyState(s) {
   if (!pl) { pending = s; return; }
+  if (pl.supportsSync === false) return;
   last = { t: s.time, at: Date.now(), playing: s.playing };
   applying = true;
   pl.seek(s.time);
@@ -95,13 +162,16 @@ setInterval(() => { // ручная перемотка: время ушло от
 
 async function loadMedia(u, broadcast) {
   const p = parse(u);
-  if (!p) { say("Такая ссылка не поддерживается. Нужны YouTube, RUTUBE, VK Видео или прямая .mp4 / .m3u8."); return; }
-  if (/^http:/i.test(u)) { say("Ссылка начинается с http://, браузер её заблокирует. Нужна https://."); return; }
+  if (!p) { say("Ссылка не распознана. Поддерживаются YouTube, VK Видео, Rutube, Kinogo и прямые .mp4 / .webm / .m3u8."); return; }
+  if (/^http:/i.test(u)) { say("Ссылка начинается с http://. Нужна защищённая https:// ссылка."); return; }
   say("Загружаю…"); if (shareStream) stopShare(); else stopPeers();
   if (pl) { try { pl.destroy(); } catch {} pl = null; }
   $("stage").textContent = ""; url = u; $("url").value = u;
+  $("btn-open-external").hidden = p.kind !== "external";
   try { pl = await ADAPTERS[p.kind]($("stage"), p, emit); } catch { say("Не получилось открыть это видео."); return; }
-  say("");
+  if (p.kind === "external") {
+    say("Kinogo открыт отдельно. Ссылка отправлена второму участнику; каждому нужно открыть страницу фильма у себя. Управление внешним плеером не синхронизируется.");
+  } else say("");
   if (broadcast) send({ t: "load", url: u });
   if (pending) { applyState(pending); pending = null; }
 }
@@ -150,7 +220,7 @@ $("join-form").onsubmit = (e) => {
   ch.on("broadcast", { event: "msg" }, ({ payload }) => onMsg(payload))
     .on("presence", { event: "sync" }, () => { $("who").textContent = `В комнате: ${Object.keys(ch.presenceState()).length}`; })
     .subscribe((st) => {
-      if (st === "SUBSCRIBED") { ch.track({ name }); send({ t: "hello" }); $("join").hidden = true; $("room").hidden = false; }
+      if (st === "SUBSCRIBED") { ch.track({ name }); send({ t: "hello" }); $("join").hidden = true; $("room").hidden = false; updateWatchViewport(); }
       else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") $("join-msg").textContent = "Не удалось подключиться. Проверь ключи Supabase.";
     });
 };
@@ -176,6 +246,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) docu
 
 /* ---------- Свой полноэкранный режим (внутри него видно всплывашку с сообщением) ---------- */
 function syncFs() { $("wexit").hidden = !isFull(); if (!isFull()) $("toast").hidden = true; }
+$("btn-open-external").onclick = () => {
+  if (!url) return;
+  window.open(url, "_blank", "noopener,noreferrer");
+};
 $("btn-fs").onclick = () => {
   const w = $("wrap"), req = w.requestFullscreen || w.webkitRequestFullscreen;
   if (req) req.call(w); else { w.classList.add("theater"); syncFs(); }
@@ -189,7 +263,7 @@ const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 const peers = {}; let shareStream = null;
 const tosend = (p) => send({ ...p, from: myId });
 function stopPeers() { for (const k in peers) { peers[k].close(); delete peers[k]; } }
-function dropPlayer() { if (pl) { try { pl.destroy(); } catch {} pl = null; } url = ""; pending = null; $("stage").textContent = ""; }
+function dropPlayer() { if (pl) { try { pl.destroy(); } catch {} pl = null; } url = ""; pending = null; $("btn-open-external").hidden = true; $("stage").textContent = ""; }
 function mkPeer(id) {
   const pc = new RTCPeerConnection(ICE); peers[id] = pc;
   pc.onicecandidate = (e) => { if (e.candidate) tosend({ t: "ice", to: id, c: e.candidate }); };

@@ -78,6 +78,10 @@ $("login-form").onsubmit = async (e) => {
   $("pw").value = ""; afterLogin(loginWho);
 };
 $("logout").onclick = async () => {
+  try { // на этом устройстве уведомления больше не нужны
+    const r = await navigator.serviceWorker.getRegistration(), sub = r && (await r.pushManager.getSubscription());
+    if (sub) { await (await getSb()).from("push_subs").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe(); }
+  } catch {}
   try { await (await getSb()).auth.signOut(); } catch {}
   sess.set("in", ""); store.set("who", ""); location.reload();
 };
@@ -113,6 +117,7 @@ function enterMain() {
   tick(); startClock(); sess.set("in", "1");
   if (window.initMusic) initMusic();
   if (window.initChat) initChat();
+  if (window.initPush) initPush();
 }
 
 /* ---------- Таймер ---------- */

@@ -75,6 +75,8 @@
   <a class="row" href="watch.html">Смотреть вместе</a>
   <button class="row" data-open="music">Наша музыка</button>
   <button class="row" data-open="chat">Наш мессенджер<i class="dot cdot" hidden></i></button>
+  <button class="row" id="push-btn" type="button">Уведомления<small id="push-state"></small></button>
+  <p class="lead" id="push-hint" hidden>На iPhone уведомления работают, только если открыть сайт с экрана «Домой»: Safari, «Поделиться», «На экран Домой».</p>
   <p class="eyebrow">Обои</p>
   <div class="chips" id="seasons"></div>
   <button class="link" id="logout">Выйти из аккаунта</button>
@@ -171,6 +173,7 @@
 <script src="data.js"></script>
 <script src="player.js"></script>
 <script src="chat.js"></script>
+<script src="push.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
