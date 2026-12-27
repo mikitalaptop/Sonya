@@ -147,9 +147,11 @@ async function loadMedia(u, broadcast) {
 }
 
 /* ---------- Чат ---------- */
-function addMsg(name, text, mine) {
+function addMsg(name, text, mine, reply) {
   const row = document.createElement("div"), bub = document.createElement("div"), c = $("chat");
-  row.className = "crow " + (mine ? "me" : "them"); bub.className = "bub"; bub.textContent = text; row.append(bub);
+  row.className = "crow " + (mine ? "me" : "them"); bub.className = "bub"; row._m = { name: mine ? me : name, text };
+  if (reply) { const q = document.createElement("div"), qb = document.createElement("b"); q.className = "quote"; qb.textContent = reply.name; q.append(qb, document.createTextNode(reply.text)); bub.append(q); }
+  bub.append(document.createTextNode(text)); row.append(bub);
   if (!mine) { const n = document.createElement("small"); n.textContent = name; row.append(n); }
   c.append(row); while (c.children.length > 150) c.firstChild.remove();
   c.scrollTop = c.scrollHeight;
@@ -157,14 +159,14 @@ function addMsg(name, text, mine) {
 $("chat-form").onsubmit = (e) => {
   e.preventDefault();
   const t = $("cin").value.trim().slice(0, 500); if (!t) return;
-  addMsg(me, t, true); send({ t: "chat", name: me, text: t }); $("cin").value = "";
+  addMsg(me, t, true, replyTo); send({ t: "chat", name: me, text: t, reply: replyTo }); $("cin").value = ""; clearReply();
 };
 $("url-form").onsubmit = (e) => { e.preventDefault(); const u = $("url").value.trim(); if (u) loadMedia(u, true); };
 
 /* ---------- Вход в комнату ---------- */
 function onMsg(m) {
   if (m.to && m.to !== myId) return;
-  if (m.t === "chat") { addMsg(m.name, m.text, false); notify(m.name, m.text); }
+  if (m.t === "chat") { addMsg(m.name, m.text, false, m.reply); notify(m.name, m.text); }
   else if (m.t === "share-start") onShareStart(m);
   else if (m.t === "share-join") onShareJoin(m);
   else if (m.t === "offer") onOffer(m);
@@ -240,7 +242,16 @@ document.addEventListener("fullscreenchange", syncFs);
 /* ---------- Показ экрана (только с компьютера) ---------- */
 const myId = Math.random().toString(36).slice(2, 10);
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-const SHARE_MAX_BITRATE = 10_000_000;
+const QUALITIES = { "480": { h: 480, br: 1_200_000 }, "720": { h: 720, br: 3_000_000 }, "1080": { h: 1080, br: 6_000_000 } };
+let quality = QUALITIES[store.get("wq")] ? store.get("wq") : "720";
+const qualityLabel = () => `Качество: ${quality}p`;
+function preferH264(pc, sender) { // H.264 на телефонах декодируется железом: без подвисаний
+  try {
+    const tr = pc.getTransceivers().find((t) => t.sender === sender), caps = RTCRtpSender.getCapabilities("video").codecs;
+    const h = caps.filter((c) => /h264/i.test(c.mimeType));
+    if (h.length) tr.setCodecPreferences([...h, ...caps.filter((c) => !/h264/i.test(c.mimeType))]);
+  } catch {}
+}
 const peers = {}; let shareStream = null;
 const tosend = (p) => send({ ...p, from: myId });
 const showEmpty = () => { $("stage").innerHTML = '<p class="ph">Вставь ссылку на видео или покажи экран</p>'; };
@@ -254,12 +265,19 @@ function mkPeer(id) {
 }
 async function configureVideoSender(sender) {
   try {
+    const q = QUALITIES[quality], capH = (sender.track && sender.track.getSettings().height) || 1080;
     const params = sender.getParameters(); params.encodings ??= [{}];
-    params.encodings[0].maxBitrate = SHARE_MAX_BITRATE; params.encodings[0].maxFramerate = 30;
-    params.degradationPreference = "balanced";
+    params.encodings[0].maxBitrate = q.br; params.encodings[0].maxFramerate = 30;
+    params.encodings[0].scaleResolutionDownBy = Math.max(1, capH / q.h);
+    params.degradationPreference = "maintain-framerate";
     await sender.setParameters(params);
   } catch {}
 }
+$("btn-quality").onclick = () => {
+  const order = Object.keys(QUALITIES); quality = order[(order.indexOf(quality) + 1) % order.length]; store.set("wq", quality);
+  $("btn-quality").textContent = qualityLabel();
+  Object.values(peers).forEach((pc) => pc.getSenders().filter((s) => s.track && s.track.kind === "video").forEach(configureVideoSender));
+};
 if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) $("btn-share").hidden = true;
 $("btn-share").onclick = () => (shareStream ? stopShare() : startShare());
 async function startShare() {
@@ -271,12 +289,12 @@ async function startShare() {
   } catch (e) { if (e && e.name !== "NotAllowedError") say("Не удалось начать показ экрана."); return; }
   const v = shareStream.getVideoTracks()[0];
   if (!v) { stopShare(); say("Браузер не передал картинку экрана."); return; }
-  try { v.contentHint = "detail"; } catch {}
+  try { v.contentHint = "motion"; } catch {} // «detail» роняло частоту кадров почти до нуля
   v.onended = stopShare;
   dropPlayer(); stopPeers();
   const pv = document.createElement("video"); pv.muted = true; pv.playsInline = true; pv.autoplay = true; pv.srcObject = shareStream;
   $("stage").append(pv); pv.play().catch(() => {}); // предпросмотр без звука: звук идёт из самой вкладки
-  $("btn-share").textContent = "Остановить показ";
+  $("btn-share").textContent = "Остановить показ"; $("btn-quality").hidden = false; $("btn-quality").textContent = qualityLabel();
   if (!shareStream.getAudioTracks().length) say("Звука нет: при выборе вкладки включи «Поделиться звуком вкладки».", 7000);
   tosend({ t: "share-start" });
 }
@@ -284,13 +302,13 @@ function stopShare() {
   if (!shareStream) return;
   shareStream.getTracks().forEach((t) => { t.onended = null; t.stop(); });
   shareStream = null; stopPeers(); showEmpty(); say("");
-  $("btn-share").textContent = "Показать экран"; tosend({ t: "share-stop" });
+  $("btn-share").textContent = "Показать экран"; $("btn-quality").hidden = true; tosend({ t: "share-stop" });
 }
 function onShareStart(m) { if (shareStream) return; dropPlayer(); stopPeers(); say("Подключаюсь к показу экрана…", 0); tosend({ t: "share-join", to: m.from }); }
 async function onShareJoin(m) {
   if (!shareStream) return;
   const pc = mkPeer(m.from);
-  for (const t of shareStream.getTracks()) { const sender = pc.addTrack(t, shareStream); if (t.kind === "video") await configureVideoSender(sender); }
+  for (const t of shareStream.getTracks()) { const sender = pc.addTrack(t, shareStream); if (t.kind === "video") { preferH264(pc, sender); await configureVideoSender(sender); } }
   await pc.setLocalDescription(await pc.createOffer());
   tosend({ t: "offer", to: m.from, sdp: pc.localDescription });
 }
@@ -308,3 +326,31 @@ async function onOffer(m) {
 async function onAnswer(m) { const pc = peers[m.from]; if (pc) await pc.setRemoteDescription(m.sdp); }
 async function onIce(m) { const pc = peers[m.from]; if (pc) try { await pc.addIceCandidate(m.c); } catch {} }
 function onShareStop() { stopPeers(); showEmpty(); say("Показ экрана закончился."); }
+
+/* ---------- Ответ на сообщение ---------- */
+let replyTo = null;
+function setReply(m) { replyTo = { name: m.name, text: m.text.slice(0, 90) }; $("wrname").textContent = m.name; $("wrtext").textContent = replyTo.text; $("wrbar").hidden = false; $("cin").focus(); }
+function clearReply() { replyTo = null; $("wrbar").hidden = true; }
+$("wrcancel").onclick = clearReply;
+$("chat").onclick = (e) => { const row = e.target.closest(".crow"); if (row && row._m && !e.target.closest(".quote")) setReply(row._m); };
+
+/* ---------- Горячие клавиши (работают и на русской раскладке) ---------- */
+const seekBy = (d) => { if (pl && pl.seek) pl.seek(Math.max(0, pl.time() + d)); };
+const togglePlay = () => { if (!pl) return; if (last.playing) pl.pause(); else pl.play(); };
+const toggleKeys = (on) => { $("keys").hidden = on === undefined ? !$("keys").hidden : !on; };
+$("btn-keys").onclick = () => toggleKeys();
+$("keys").onclick = () => toggleKeys(false);
+document.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) b.blur(); }); // чтобы Пробел не нажимал последнюю кнопку
+document.addEventListener("keydown", (e) => {
+  const t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA");
+  if (e.key === "Escape") { if (!$("keys").hidden) toggleKeys(false); else if (typing) { t.blur(); clearReply(); } else if (isFull()) $("wexit").click(); return; }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey || $("room").hidden) return;
+  const k = e.key.toLowerCase();
+  if (k === "f" || k === "а") { e.preventDefault(); $("btn-fs").click(); }
+  else if (k === " ") { e.preventDefault(); togglePlay(); }
+  else if (k === "arrowleft") { e.preventDefault(); seekBy(-10); }
+  else if (k === "arrowright") { e.preventDefault(); seekBy(10); }
+  else if (k === "t" || k === "е" || k === "/" || k === ".") { e.preventDefault(); $("cin").focus(); }
+  else if (k === "u" || k === "г") { e.preventDefault(); $("url").focus(); }
+  else if (k === "?" || k === ",") { e.preventDefault(); toggleKeys(); }
+});

@@ -20,11 +20,18 @@
   addEventListener("resize", fit);
 
   function draw(m) {
-    const mine = m.sender === me, w = mk("div", "crow " + (mine ? "me" : "them")), b = mk("div", "bub", m.body);
+    const mine = m.sender === me, w = mk("div", "crow " + (mine ? "me" : "them")), b = mk("div", "bub");
     w.dataset.id = m.id;
+    if (m.reply) {
+      const q = mk("div", "quote"); q.append(mk("b", "", m.reply.name), document.createTextNode(m.reply.text));
+      q.onclick = (ev) => { ev.stopPropagation(); const o = map.get(m.reply.id); if (o) { o.el.scrollIntoView({ block: "center", behavior: "smooth" }); o.el.classList.add("flash"); setTimeout(() => o.el.classList.remove("flash"), 1400); } };
+      b.append(q);
+    }
+    b.append(document.createTextNode(m.body));
     const time = new Date(m.created_at).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
     const rx = Object.values(m.reactions || {}).join(" "), act = mk("div", "act");
     EMO.forEach((e) => { const x = mk("button", "", e); x.onclick = () => react(m, e); act.append(x); });
+    const rp = mk("button", "", "Ответить"); rp.onclick = () => { setReply(m); w.classList.remove("open"); }; act.append(rp);
     if (mine) { const d = mk("button", "", "Удалить"); d.onclick = () => del(m); act.append(d); }
     b.onclick = () => w.classList.toggle("open");
     w.append(b); if (rx) w.append(mk("div", "rx", rx));
@@ -63,12 +70,16 @@
     P("older").hidden = data.length < PAGE;
     if (first) bottom(); else list.scrollTop += list.scrollHeight - h;
   }
+  let replyTo = null;
+  function setReply(m) { replyTo = { id: m.id, name: m.sender, text: m.body.slice(0, 90) }; P("rname").textContent = m.sender; P("rtext").textContent = replyTo.text; P("rbar").hidden = false; box.focus(); fit(); }
+  function clearReply() { replyTo = null; P("rbar").hidden = true; fit(); }
+  P("rcancel").onclick = clearReply;
   async function send() {
     const t = box.value.trim(); if (!t) return;
     box.value = ""; grow(); P("cm").textContent = "";
-    const { data, error } = await sb.from("messages").insert({ room, sender: me, body: t.slice(0, 2000) }).select().single();
+    const { data, error } = await sb.from("messages").insert({ room, sender: me, body: t.slice(0, 2000), ...(replyTo ? { reply: replyTo } : {}) }).select().single();
     if (error) { box.value = t; grow(); P("cm").textContent = "Не отправилось. Проверь интернет."; return; }
-    put(data); bottom(); box.focus();
+    put(data); clearReply(); bottom(); box.focus();
   }
   function grow() { // +2 px рамки, иначе у поля появляется полоса прокрутки
     box.style.height = "auto"; const h = box.scrollHeight + 2;
@@ -97,7 +108,7 @@
     P("older").onclick = () => loadOlder(false);
     P("cform").onsubmit = (e) => { e.preventDefault(); send(); };
     P("sendb").onmousedown = (e) => e.preventDefault();
-    box.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !coarse) { e.preventDefault(); send(); } };
+    box.onkeydown = (e) => { if (e.key === "Escape") clearReply(); else if (e.key === "Enter" && (e.ctrlKey || (!e.shiftKey && !coarse))) { e.preventDefault(); send(); } };
     box.oninput = () => { grow(); if (ready && Date.now() - lastTyp > 2000) { lastTyp = Date.now(); ch.send({ type: "broadcast", event: "typing", payload: { who: me } }); } };
     loadOlder(true);
     ch = sb.channel("chat-" + room)

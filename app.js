@@ -157,7 +157,7 @@ function startClock() {
 
 /* ---------- Меню и окна ---------- */
 function menu(on) { $("menu").classList.toggle("open", on); $("menu").setAttribute("aria-hidden", !on); show($("scrim"), on); }
-const openers = { jar: openJar, wheel: openWheel, wish: () => { $("wish").value = ""; }, gallery: openGallery, chat: () => window.openChat && openChat() };
+const openers = { jar: openJar, wheel: openWheel, wish: () => { $("wish").value = ""; }, gallery: openGallery, chat: () => window.openChat && openChat(), plan: () => window.openPlan && openPlan() };
 function openModal(name) { menu(false); show($("m-" + name)); if (openers[name]) openers[name](); }
 function closeModals() { if (spinning) return; document.querySelectorAll(".modal,.cview").forEach((m) => show(m, false)); }
 document.addEventListener("click", (e) => {

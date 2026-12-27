@@ -45,11 +45,12 @@
         <div id="toast" hidden></div>
         <button class="link" id="wexit" hidden>Закрыть</button>
       </div>
-      <div class="tools"><button class="link" id="btn-fs">На весь экран</button><button class="link" id="btn-share">Показать экран</button></div>
+      <div class="tools"><button class="link" id="btn-fs">На весь экран</button><button class="link" id="btn-share">Показать экран</button><button class="link" id="btn-quality" hidden></button><button class="link" id="btn-keys">Клавиши</button></div>
     </div>
     <aside class="wside">
       <p class="eyebrow">Чат комнаты</p>
       <div id="chat"></div>
+      <div class="rbar" id="wrbar" hidden><div><b id="wrname"></b><span id="wrtext"></span></div><button class="link" id="wrcancel" type="button">Отмена</button></div>
       <form id="chat-form" autocomplete="off">
         <input id="cin" type="text" placeholder="Сообщение" enterkeyhint="send">
         <button class="wsend" type="submit" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l11 2-11 2z"/></svg></button>
@@ -57,6 +58,12 @@
     </aside>
   </div>
 </section>
+
+<div id="keys" hidden><div class="keys-card">
+  <p class="eyebrow">Горячие клавиши</p>
+  <dl><dt>F</dt><dd>на весь экран</dd><dt>Пробел</dt><dd>пауза и воспроизведение</dd><dt>← →</dt><dd>перемотка на 10 секунд</dd><dt>T или /</dt><dd>написать в чат</dd><dt>U</dt><dd>поле для ссылки</dd><dt>Esc</dt><dd>выйти из поля или полного экрана</dd><dt>?</dt><dd>эта подсказка</dd></dl>
+  <p class="wwho">Работает и на русской раскладке.</p>
+</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="watch.js"></script>
