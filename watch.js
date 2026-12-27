@@ -265,7 +265,7 @@ document.addEventListener("fullscreenchange", syncFs);
 /* ---------- Показ экрана (только с компьютера) ---------- */
 const myId = Math.random().toString(36).slice(2, 10);
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-const SHARE_MAX_BITRATE = 6_000_000;
+const SHARE_MAX_BITRATE = 10_000_000;
 const peers = {}; let shareStream = null;
 const statsPrevious = new Map();
 const fmtRate = (n) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2)} Мбит/с` : `${Math.round(n / 1000)} Кбит/с`;
@@ -345,9 +345,8 @@ async function configureVideoSender(sender) {
     params.encodings[0].maxBitrate = SHARE_MAX_BITRATE;
     params.encodings[0].maxFramerate = 30;
     params.encodings[0].scaleResolutionDownBy = 1;
-    // Для фильма важнее не допускать падения до 1 FPS: при перегрузке
-    // WebRTC должен уменьшать разрешение, сохраняя частоту кадров.
-    params.degradationPreference = "maintain-framerate";
+    // Сохраняем детализацию фильма; ограничение полосы диагностируем отдельно.
+    params.degradationPreference = "balanced";
     await sender.setParameters(params);
   } catch (e) {
     console.warn("Не удалось задать параметры качества WebRTC:", e);
@@ -358,7 +357,7 @@ $("btn-share").onclick = () => (shareStream ? stopShare() : startShare());
 async function startShare() {
   try {
     shareStream = await navigator.mediaDevices.getDisplayMedia({
-      video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30, max: 30 } },
+      video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30, max: 30 }, resizeMode: "none" },
       audio: true,
       selfBrowserSurface: "exclude",
       surfaceSwitching: "include"
@@ -369,7 +368,23 @@ async function startShare() {
   }
   const v = shareStream.getVideoTracks()[0];
   if (!v) { stopShare(); say("Браузер не передал видеопоток экрана."); return; }
-  try { v.contentHint = "motion"; } catch {}
+  // Запрашиваем у браузера нативный размер захватываемой вкладки после выбора источника.
+  // getDisplayMedia может вернуть размер меньше запрошенного; фиксируем результат в диагностике.
+  let captureConstraintNote = "";
+  try {
+    await v.applyConstraints({
+      width: { ideal: 1920 },
+      height: { ideal: 1080 },
+      frameRate: { ideal: 30, max: 30 },
+      resizeMode: { ideal: "none" }
+    });
+    const actual = v.getSettings?.() || {};
+    captureConstraintNote = ` Запрошено 1920×1080; фактически ${fmtSize(actual.width, actual.height)}.`;
+  } catch (e) {
+    const actual = v.getSettings?.() || {};
+    captureConstraintNote = ` Браузер не применил запрос 1080p (${e?.name || "ошибка"}); фактически ${fmtSize(actual.width, actual.height)}.`;
+  }
+  try { v.contentHint = "detail"; } catch {}
   v.onended = stopShare;
   dropPlayer(); stopPeers();
   const pv = document.createElement("video"); pv.muted = true; pv.playsInline = true; pv.autoplay = true; pv.srcObject = shareStream;
@@ -378,7 +393,7 @@ async function startShare() {
   const capture = v.getSettings ? v.getSettings() : {};
   const dimensions = capture.width && capture.height ? `${capture.width}×${capture.height}` : "разрешение определяет браузер";
   const audioNote = shareStream.getAudioTracks().length ? "Звук захвачен." : "Звук не захвачен — при выборе вкладки включи «Поделиться звуком вкладки».";
-  say(`Захват ${dimensions}, максимум отправки до 6 Мбит/с на зрителя. При нехватке сети приоритет отдаётся плавности: разрешение может уменьшиться, но FPS не должен падать первым. ${audioNote} Выбирай вкладку с фильмом.`);
+  say(`Захват ${dimensions}, максимум отправки до 10 Мбит/с на зрителя.${captureConstraintNote} ${audioNote} Выбирай вкладку с фильмом.`);
   refreshShareStats();
   tosend({ t: "share-start" });
 }
