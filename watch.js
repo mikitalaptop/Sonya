@@ -265,7 +265,7 @@ document.addEventListener("fullscreenchange", syncFs);
 /* ---------- Показ экрана (только с компьютера) ---------- */
 const myId = Math.random().toString(36).slice(2, 10);
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-const SHARE_MAX_BITRATE = 10_000_000;
+const SHARE_MAX_BITRATE = 6_000_000;
 const peers = {}; let shareStream = null;
 const statsPrevious = new Map();
 const fmtRate = (n) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2)} Мбит/с` : `${Math.round(n / 1000)} Кбит/с`;
@@ -298,15 +298,26 @@ async function refreshShareStats() {
         const now = Number(media.timestamp) || Date.now();
         const bytes = shareStream ? media.bytesSent : media.bytesReceived;
         const prev = statsPrevious.get(id);
-        let bitrate = "—";
-        if (prev && bytes >= prev.bytes && now > prev.time) bitrate = fmtRate((bytes - prev.bytes) * 8 * 1000 / (now - prev.time));
-        statsPrevious.set(id, { bytes, time: now });
+        let bitrate = "—", measuredFps = null;
+        if (prev && now > prev.time) {
+          if (Number.isFinite(bytes) && bytes >= prev.bytes) bitrate = fmtRate((bytes - prev.bytes) * 8 * 1000 / (now - prev.time));
+          const frames = shareStream ? media.framesEncoded : media.framesDecoded;
+          if (Number.isFinite(frames) && Number.isFinite(prev.frames) && frames >= prev.frames) measuredFps = Math.round((frames - prev.frames) * 1000 / (now - prev.time));
+        }
+        const frameCount = shareStream ? media.framesEncoded : media.framesDecoded;
+        statsPrevious.set(id, { bytes: Number(bytes) || 0, frames: Number(frameCount) || 0, time: now });
         const width = media.frameWidth || media.frameWidthReceived;
         const height = media.frameHeight || media.frameHeightReceived;
-        const fps = media.framesPerSecond || (media.framesDecoded && media.framesReceived ? "" : null);
-        line += ` · Видео ${fmtSize(width, height)} · ${fps ? `${Math.round(fps)} FPS` : "FPS —"} · ${bitrate}`;
+        const fps = measuredFps ?? media.framesPerSecond;
+        line += ` · Видео ${fmtSize(width, height)} · ${Number.isFinite(fps) ? `${Math.round(fps)} FPS` : "FPS —"} · ${bitrate}`;
         if (shareStream && media.qualityLimitationReason) line += ` · ограничение: ${media.qualityLimitationReason}`;
         if (!shareStream && Number.isFinite(media.packetsLost)) line += ` · потери пакетов: ${media.packetsLost}`;
+        if (!shareStream && Number.isFinite(media.jitter)) line += ` · jitter: ${Math.round(media.jitter * 1000)} мс`;
+        if (shareStream) {
+          let remote = null;
+          report.forEach((r) => { if (r.type === "remote-inbound-rtp" && (r.kind === "video" || r.mediaType === "video")) remote = r; });
+          if (remote && Number.isFinite(remote.roundTripTime)) line += ` · RTT: ${Math.round(remote.roundTripTime * 1000)} мс`;
+        }
       } else line += " · статистика видеопотока ожидается";
     } catch { line += " · статистика пока недоступна"; }
     lines.push(line);
@@ -334,7 +345,9 @@ async function configureVideoSender(sender) {
     params.encodings[0].maxBitrate = SHARE_MAX_BITRATE;
     params.encodings[0].maxFramerate = 30;
     params.encodings[0].scaleResolutionDownBy = 1;
-    params.degradationPreference = "maintain-resolution";
+    // Для фильма важнее не допускать падения до 1 FPS: при перегрузке
+    // WebRTC должен уменьшать разрешение, сохраняя частоту кадров.
+    params.degradationPreference = "maintain-framerate";
     await sender.setParameters(params);
   } catch (e) {
     console.warn("Не удалось задать параметры качества WebRTC:", e);
@@ -356,7 +369,7 @@ async function startShare() {
   }
   const v = shareStream.getVideoTracks()[0];
   if (!v) { stopShare(); say("Браузер не передал видеопоток экрана."); return; }
-  try { v.contentHint = "detail"; } catch {}
+  try { v.contentHint = "motion"; } catch {}
   v.onended = stopShare;
   dropPlayer(); stopPeers();
   const pv = document.createElement("video"); pv.muted = true; pv.playsInline = true; pv.autoplay = true; pv.srcObject = shareStream;
@@ -365,7 +378,7 @@ async function startShare() {
   const capture = v.getSettings ? v.getSettings() : {};
   const dimensions = capture.width && capture.height ? `${capture.width}×${capture.height}` : "разрешение определяет браузер";
   const audioNote = shareStream.getAudioTracks().length ? "Звук захвачен." : "Звук не захвачен — при выборе вкладки включи «Поделиться звуком вкладки».";
-  say(`Захват ${dimensions}, целевой максимум отправки 10 Мбит/с. ${audioNote} Для лучшего качества выбери вкладку с фильмом, а не весь экран.`);
+  say(`Захват ${dimensions}, максимум отправки до 6 Мбит/с на зрителя. При нехватке сети приоритет отдаётся плавности: разрешение может уменьшиться, но FPS не должен падать первым. ${audioNote} Выбирай вкладку с фильмом.`);
   refreshShareStats();
   tosend({ t: "share-start" });
 }
