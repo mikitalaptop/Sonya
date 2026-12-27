@@ -92,13 +92,13 @@ const ADAPTERS = {
     const title = document.createElement("strong");
     title.textContent = "Этот сайт нельзя встроить в комнату";
     const description = document.createElement("p");
-    description.textContent = "Kinogo не разрешает встраивание страницы. В Chrome можно открыть фильм отдельно: установленное расширение «Соня» наложит чат и синхронизирует доступный HTML5-плеер. Если плеер находится в закрытом стороннем iframe, автоматическое управление может быть недоступно.";
+    description.textContent = "Kinogo не разрешает встраивание страницы. Откройте фильм отдельно в новой вкладке. Ссылка останется в комнате, а для совместного просмотра можно использовать демонстрацию вкладки с включённым звуком.";
     const link = document.createElement("a");
     link.className = "btn";
     link.href = p.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = "Открыть фильм с панелью Сони";
+    link.textContent = "Открыть фильм отдельно";
     card.append(title, description, link);
     box.append(card);
     return {
@@ -222,7 +222,6 @@ $("join-form").onsubmit = (e) => {
     .subscribe((st) => {
       if (st === "SUBSCRIBED") {
         ch.track({ name }); send({ t: "hello" });
-        window.postMessage({ type: "SONYA_WATCH_ROOM", code, name }, location.origin);
         $("join").hidden = true; $("room").hidden = false; updateWatchViewport();
       }
       else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") $("join-msg").textContent = "Не удалось подключиться. Проверь ключи Supabase.";
@@ -264,6 +263,7 @@ document.addEventListener("fullscreenchange", syncFs);
 /* ---------- Показ экрана (только с компьютера) ---------- */
 const myId = Math.random().toString(36).slice(2, 10);
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+const SHARE_MAX_BITRATE = 10_000_000;
 const peers = {}; let shareStream = null;
 const tosend = (p) => send({ ...p, from: myId });
 function stopPeers() { for (const k in peers) { peers[k].close(); delete peers[k]; } }
@@ -271,18 +271,50 @@ function dropPlayer() { if (pl) { try { pl.destroy(); } catch {} pl = null; } ur
 function mkPeer(id) {
   const pc = new RTCPeerConnection(ICE); peers[id] = pc;
   pc.onicecandidate = (e) => { if (e.candidate) tosend({ t: "ice", to: id, c: e.candidate }); };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === "failed") say("Прямое соединение не установлено. Возможно, сеть или роутер блокирует P2P-соединение.");
+  };
   return pc;
+}
+async function configureVideoSender(sender) {
+  try {
+    const params = sender.getParameters();
+    params.encodings ??= [{}];
+    params.encodings[0].maxBitrate = SHARE_MAX_BITRATE;
+    params.encodings[0].maxFramerate = 30;
+    params.encodings[0].scaleResolutionDownBy = 1;
+    params.degradationPreference = "maintain-resolution";
+    await sender.setParameters(params);
+  } catch (e) {
+    console.warn("Не удалось задать параметры качества WebRTC:", e);
+  }
 }
 if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) $("btn-share").hidden = true;
 $("btn-share").onclick = () => (shareStream ? stopShare() : startShare());
 async function startShare() {
-  try { shareStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true, selfBrowserSurface: "exclude" }); } catch { return; }
-  const v = shareStream.getVideoTracks()[0]; v.contentHint = "motion"; v.onended = stopShare;
+  try {
+    shareStream = await navigator.mediaDevices.getDisplayMedia({
+      video: { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30, max: 30 } },
+      audio: true,
+      selfBrowserSurface: "exclude",
+      surfaceSwitching: "include"
+    });
+  } catch (e) {
+    if (e && e.name !== "NotAllowedError") say("Не удалось начать демонстрацию экрана. Проверь разрешения браузера.");
+    return;
+  }
+  const v = shareStream.getVideoTracks()[0];
+  if (!v) { stopShare(); say("Браузер не передал видеопоток экрана."); return; }
+  try { v.contentHint = "detail"; } catch {}
+  v.onended = stopShare;
   dropPlayer(); stopPeers();
   const pv = document.createElement("video"); pv.muted = true; pv.playsInline = true; pv.autoplay = true; pv.srcObject = shareStream;
   $("stage").textContent = ""; $("stage").append(pv); pv.play().catch(() => {}); // твой предпросмотр без звука: звук идёт из самой вкладки
   $("btn-share").textContent = "Остановить показ";
-  say("Выбирай вкладку с фильмом, не вкладку сайта, и включи «Поделиться звуком вкладки». Здесь видно то, что видит она, а звук идёт из вкладки с фильмом.");
+  const capture = v.getSettings ? v.getSettings() : {};
+  const dimensions = capture.width && capture.height ? `${capture.width}×${capture.height}` : "разрешение определяет браузер";
+  const audioNote = shareStream.getAudioTracks().length ? "Звук захвачен." : "Звук не захвачен — при выборе вкладки включи «Поделиться звуком вкладки».";
+  say(`Захват ${dimensions}, отправка до 10 Мбит/с. ${audioNote} Для лучшего качества выбери вкладку с фильмом, а не весь экран.`);
   tosend({ t: "share-start" });
 }
 function stopShare() {
@@ -295,7 +327,10 @@ function onShareStart(m) { if (shareStream) return; dropPlayer(); stopPeers(); s
 async function onShareJoin(m) {
   if (!shareStream) return;
   const pc = mkPeer(m.from);
-  shareStream.getTracks().forEach((t) => pc.addTrack(t, shareStream));
+  for (const t of shareStream.getTracks()) {
+    const sender = pc.addTrack(t, shareStream);
+    if (t.kind === "video") await configureVideoSender(sender);
+  }
   await pc.setLocalDescription(await pc.createOffer());
   tosend({ t: "offer", to: m.from, sdp: pc.localDescription });
 }
@@ -303,7 +338,7 @@ async function onOffer(m) {
   const pc = mkPeer(m.from);
   pc.ontrack = (e) => {
     if ($("stage").querySelector("video")) return;
-    const v = document.createElement("video"); v.playsInline = true; v.controls = true; v.autoplay = true; v.srcObject = e.streams[0];
+    const v = document.createElement("video"); v.playsInline = true; v.controls = true; v.autoplay = true; v.setAttribute("playsinline", ""); v.srcObject = e.streams[0];
     $("stage").textContent = ""; $("stage").append(v); say(""); v.play().catch(hint);
   };
   await pc.setRemoteDescription(m.sdp);
