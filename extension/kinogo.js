@@ -42,7 +42,8 @@
     if (data.action === 'seek' && Number.isFinite(data.time)) { try { video.currentTime = Math.max(0, data.time); } catch {} }
   }
   function mount(room) {
-    if (!room?.code || frame) return;
+    if (!room?.code) return { ok: false, reason: 'Не найден код комнаты.' };
+    if (frame && frame.isConnected) return { ok: true, alreadyMounted: true, videoFound: !!chooseVideo() };
     const url = new URL('/watch-overlay.html', SONYA);
     url.searchParams.set('room', room.code);
     url.searchParams.set('name', room.name || 'Гость');
@@ -67,12 +68,14 @@
     });
     new MutationObserver(bindVideo).observe(document.documentElement, { childList: true, subtree: true });
     setInterval(bindVideo, 1800);
+    return { ok: !!frame.isConnected, alreadyMounted: false, videoFound: !!chooseVideo(), frameUrl: frame.src };
   }
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message?.type === 'SONYA_ACTIVATE') {
       chrome.runtime.sendMessage({ type: 'GET_SONYA_ROOM' }, room => {
-        if (room) { mount(room); sendResponse({ ok: true }); }
-        else sendResponse({ ok: false });
+        if (chrome.runtime.lastError) { sendResponse({ ok: false, reason: chrome.runtime.lastError.message }); return; }
+        if (room) sendResponse(mount(room));
+        else sendResponse({ ok: false, reason: 'Расширение не сохранило комнату. Сначала войдите в комнату на сайте Сони.' });
       });
       return true;
     }
