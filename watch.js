@@ -92,13 +92,13 @@ const ADAPTERS = {
     const title = document.createElement("strong");
     title.textContent = "Этот сайт нельзя встроить в комнату";
     const description = document.createElement("p");
-    description.textContent = "Kinogo запрещает показ своей страницы внутри другого сайта. Откройте фильм отдельно у каждого участника. Синхронизация паузы и перемотки для такого внешнего плеера пока недоступна.";
+    description.textContent = "Kinogo не разрешает встраивание страницы. В Chrome можно открыть фильм отдельно: установленное расширение «Соня» наложит чат и синхронизирует доступный HTML5-плеер. Если плеер находится в закрытом стороннем iframe, автоматическое управление может быть недоступно.";
     const link = document.createElement("a");
     link.className = "btn";
     link.href = p.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = "Открыть Kinogo отдельно";
+    link.textContent = "Открыть фильм с панелью Сони";
     card.append(title, description, link);
     box.append(card);
     return {
@@ -220,7 +220,11 @@ $("join-form").onsubmit = (e) => {
   ch.on("broadcast", { event: "msg" }, ({ payload }) => onMsg(payload))
     .on("presence", { event: "sync" }, () => { $("who").textContent = `В комнате: ${Object.keys(ch.presenceState()).length}`; })
     .subscribe((st) => {
-      if (st === "SUBSCRIBED") { ch.track({ name }); send({ t: "hello" }); $("join").hidden = true; $("room").hidden = false; updateWatchViewport(); }
+      if (st === "SUBSCRIBED") {
+        ch.track({ name }); send({ t: "hello" });
+        window.postMessage({ type: "SONYA_WATCH_ROOM", code, name }, location.origin);
+        $("join").hidden = true; $("room").hidden = false; updateWatchViewport();
+      }
       else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") $("join-msg").textContent = "Не удалось подключиться. Проверь ключи Supabase.";
     });
 };

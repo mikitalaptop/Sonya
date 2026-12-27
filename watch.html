@@ -33,18 +33,25 @@
     <input id="url" type="text" name="video-link" placeholder="Ссылка: YouTube, VK, Rutube, Kinogo или .mp4 / .m3u8" autocomplete="off" autocapitalize="none" spellcheck="false">
     <button class="btn" type="submit">Включить</button>
   </form>
-  <div class="stagewrap" id="wrap">
-    <div class="stage" id="stage"></div>
-    <div id="toast" hidden></div>
-    <button class="link" id="wexit" hidden>Закрыть</button>
+  <div class="watch-layout">
+    <div class="watch-main">
+      <div class="stagewrap" id="wrap">
+        <div class="stage" id="stage"></div>
+        <div id="toast" hidden></div>
+        <button class="link" id="wexit" hidden>Закрыть</button>
+      </div>
+      <div class="tools"><button class="link" id="btn-fs">На весь экран</button><button class="link" id="btn-share">Показать экран</button><button class="link" id="btn-open-external" hidden>Открыть фильм с панелью Сони</button></div>
+      <p class="msg" id="wmsg" role="alert"></p>
+    </div>
+    <aside class="watch-side">
+      <div class="chat-heading"><span>Чат комнаты</span><span class="chat-online" id="chat-online">●</span></div>
+      <div id="chat"></div>
+      <form id="chat-form" class="wrow">
+        <input id="cin" type="text" placeholder="Сообщение" autocomplete="off" enterkeyhint="send">
+        <button class="btn" type="submit">➤</button>
+      </form>
+    </aside>
   </div>
-  <div class="tools"><button class="link" id="btn-fs">На весь экран</button><button class="link" id="btn-share">Показать экран</button><button class="link" id="btn-open-external" hidden>Открыть сайт отдельно</button></div>
-  <p class="msg" id="wmsg" role="alert"></p>
-  <div id="chat"></div>
-  <form id="chat-form" class="wrow">
-    <input id="cin" type="text" placeholder="Сообщение" autocomplete="off" enterkeyhint="send">
-    <button class="btn" type="submit">Отправить</button>
-  </form>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>

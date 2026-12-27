@@ -329,3 +329,35 @@ html:has(#room:not([hidden])), body:has(#room:not([hidden])) { height:100%; over
 
 /* счётчик новых сообщений */
 .dot{width:auto;min-width:18px;height:18px;padding:0 5px;border-radius:9px;font:600 11px/18px var(--sans);text-align:center;color:rgb(var(--scrim))}
+
+
+/* Watch Party desktop cinema layout: video left, room chat right. */
+#room{max-width:1240px;width:100%;}
+.watch-layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;flex:1;min-height:0;}
+.watch-main{min-width:0;display:flex;flex-direction:column;min-height:0;}
+.watch-side{min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:rgba(var(--scrim),.66);padding:10px 12px;}
+.chat-heading{display:flex;justify-content:space-between;align-items:center;padding:4px 2px 10px;border-bottom:1px solid var(--line);font-size:13px;color:var(--accent);letter-spacing:.04em;}
+.chat-online{font-size:10px;color:#8ed6a1;}
+.watch-side #chat{flex:1;min-height:0;}
+.watch-side #chat-form{display:flex;gap:8px;align-items:center;margin:0;padding-top:8px;border-top:1px solid var(--line);}
+.watch-side #chat-form .btn{width:44px;padding:10px 8px;}
+.watch-side #cin{min-width:0;font-size:15px;}
+.watch-main .stagewrap{width:100%;}
+.watch-main .stage{aspect-ratio:16/9;}
+.watch-main .tools{flex-wrap:wrap;}
+.watch-main #wmsg{margin:4px 0;}
+@media(max-width:820px){
+ #room{max-width:680px;padding-left:12px;padding-right:12px;}
+ .watch-layout{display:flex;flex-direction:column;gap:4px;}
+ .watch-main{flex:none;}
+ .watch-side{flex:1;min-height:120px;padding:6px 10px;}
+ .chat-heading{padding:2px 2px 5px;}
+ .watch-side #chat{padding:4px 0;}
+}
+@media(max-width:760px){
+ html.watch-keyboard-open .watch-layout{display:flex;gap:2px;}
+ html.watch-keyboard-open .watch-side{display:flex;flex:0 0 auto;min-height:0;padding:2px 8px;border:0;background:transparent;}
+ html.watch-keyboard-open .chat-heading{display:none;}
+ html.watch-keyboard-open .watch-side #chat{display:none!important;}
+ html.watch-keyboard-open .watch-side #chat-form{display:flex!important;}
+}

@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#121b19"><title>Соня — совместный просмотр</title><link rel="stylesheet" href="watch-overlay.css"></head>
+<body><header><div><strong>Соня</strong><small id="room-label">Комната</small></div><button id="minimize" aria-label="Свернуть">—</button><button id="close" aria-label="Закрыть">×</button></header>
+<section class="player"><div class="state" id="state">Подключаем комнату…</div><div class="controls"><button id="back">−10</button><button id="play">▶</button><button id="forward">+10</button></div><input id="seek" type="range" min="0" max="1000" value="0"><div class="time"><span id="current">0:00</span><span id="duration">0:00</span></div></section>
+<section id="chat"></section><form id="form"><input id="message" maxlength="500" placeholder="Сообщение…" autocomplete="off"><button>➤</button></form><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="watch-overlay.js"></script></body></html>
