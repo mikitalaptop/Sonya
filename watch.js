@@ -203,7 +203,9 @@ function onMsg(m) {
   else if (m.t === "load") loadMedia(m.url, false);
   else if (m.t === "state") applyState(m);
   else if (m.t === "hello") {
-    if (shareStream) tosend({ t: "share-start" });
+    // Новый зритель должен получить приглашение лично; широковещательный share-start
+    // заставлял уже подключённых зрителей пересоздавать свои WebRTC-соединения.
+    if (shareStream) tosend({ t: "share-start", to: m.from });
     if (url && pl) { send({ t: "load", url }); setTimeout(() => send({ t: "state", playing: last.playing, time: pl.time() }), 2500); }
   }
 }
@@ -221,7 +223,7 @@ $("join-form").onsubmit = (e) => {
     .on("presence", { event: "sync" }, () => { $("who").textContent = `В комнате: ${Object.keys(ch.presenceState()).length}`; })
     .subscribe((st) => {
       if (st === "SUBSCRIBED") {
-        ch.track({ name }); send({ t: "hello" });
+        ch.track({ name }); tosend({ t: "hello" });
         $("join").hidden = true; $("room").hidden = false; updateWatchViewport();
       }
       else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") $("join-msg").textContent = "Не удалось подключиться. Проверь ключи Supabase.";
@@ -265,6 +267,54 @@ const myId = Math.random().toString(36).slice(2, 10);
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
 const SHARE_MAX_BITRATE = 10_000_000;
 const peers = {}; let shareStream = null;
+const statsPrevious = new Map();
+const fmtRate = (n) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2)} Мбит/с` : `${Math.round(n / 1000)} Кбит/с`;
+const fmtSize = (w, h) => w && h ? `${w}×${h}` : "—";
+function showShareStats(text) {
+  const el = $("share-stats");
+  if (el) el.textContent = text;
+}
+async function refreshShareStats() {
+  if (!shareStream && !Object.keys(peers).length) {
+    showShareStats("Диагностика трансляции появится после включения демонстрации.");
+    return;
+  }
+  const lines = [];
+  if (shareStream) {
+    const track = shareStream.getVideoTracks()[0];
+    const settings = track?.getSettings?.() || {};
+    lines.push(`Захват: ${fmtSize(settings.width, settings.height)} · ${settings.frameRate ? `${Math.round(settings.frameRate)} FPS` : "FPS —"} · ${track?.readyState || "нет трека"}`);
+  }
+  for (const [id, pc] of Object.entries(peers)) {
+    let direction = shareStream ? "Отправка" : "Приём";
+    let line = `${direction} ${id}: ${pc.connectionState}/${pc.iceConnectionState}`;
+    try {
+      const report = await pc.getStats();
+      let media = null;
+      report.forEach((r) => {
+        if (r.type === (shareStream ? "outbound-rtp" : "inbound-rtp") && (r.kind === "video" || r.mediaType === "video") && !r.isRemote) media = r;
+      });
+      if (media) {
+        const now = Number(media.timestamp) || Date.now();
+        const bytes = shareStream ? media.bytesSent : media.bytesReceived;
+        const prev = statsPrevious.get(id);
+        let bitrate = "—";
+        if (prev && bytes >= prev.bytes && now > prev.time) bitrate = fmtRate((bytes - prev.bytes) * 8 * 1000 / (now - prev.time));
+        statsPrevious.set(id, { bytes, time: now });
+        const width = media.frameWidth || media.frameWidthReceived;
+        const height = media.frameHeight || media.frameHeightReceived;
+        const fps = media.framesPerSecond || (media.framesDecoded && media.framesReceived ? "" : null);
+        line += ` · Видео ${fmtSize(width, height)} · ${fps ? `${Math.round(fps)} FPS` : "FPS —"} · ${bitrate}`;
+        if (shareStream && media.qualityLimitationReason) line += ` · ограничение: ${media.qualityLimitationReason}`;
+        if (!shareStream && Number.isFinite(media.packetsLost)) line += ` · потери пакетов: ${media.packetsLost}`;
+      } else line += " · статистика видеопотока ожидается";
+    } catch { line += " · статистика пока недоступна"; }
+    lines.push(line);
+  }
+  if (shareStream && !Object.keys(peers).length) lines.push("Ожидание зрителя — отправка ещё не началась.");
+  showShareStats(lines.join("\n"));
+}
+setInterval(refreshShareStats, 1500);
 const tosend = (p) => send({ ...p, from: myId });
 function stopPeers() { for (const k in peers) { peers[k].close(); delete peers[k]; } }
 function dropPlayer() { if (pl) { try { pl.destroy(); } catch {} pl = null; } url = ""; pending = null; $("btn-open-external").hidden = true; $("stage").textContent = ""; }
@@ -272,6 +322,7 @@ function mkPeer(id) {
   const pc = new RTCPeerConnection(ICE); peers[id] = pc;
   pc.onicecandidate = (e) => { if (e.candidate) tosend({ t: "ice", to: id, c: e.candidate }); };
   pc.onconnectionstatechange = () => {
+    refreshShareStats();
     if (pc.connectionState === "failed") say("Прямое соединение не установлено. Возможно, сеть или роутер блокирует P2P-соединение.");
   };
   return pc;
@@ -314,16 +365,18 @@ async function startShare() {
   const capture = v.getSettings ? v.getSettings() : {};
   const dimensions = capture.width && capture.height ? `${capture.width}×${capture.height}` : "разрешение определяет браузер";
   const audioNote = shareStream.getAudioTracks().length ? "Звук захвачен." : "Звук не захвачен — при выборе вкладки включи «Поделиться звуком вкладки».";
-  say(`Захват ${dimensions}, отправка до 10 Мбит/с. ${audioNote} Для лучшего качества выбери вкладку с фильмом, а не весь экран.`);
+  say(`Захват ${dimensions}, целевой максимум отправки 10 Мбит/с. ${audioNote} Для лучшего качества выбери вкладку с фильмом, а не весь экран.`);
+  refreshShareStats();
   tosend({ t: "share-start" });
 }
 function stopShare() {
   if (!shareStream) return;
   shareStream.getTracks().forEach((t) => { t.onended = null; t.stop(); });
-  shareStream = null; stopPeers(); $("stage").textContent = ""; say("");
+  shareStream = null; stopPeers(); statsPrevious.clear(); $("stage").textContent = ""; say("");
+  showShareStats("Демонстрация остановлена.");
   $("btn-share").textContent = "Показать экран"; tosend({ t: "share-stop" });
 }
-function onShareStart(m) { if (shareStream) return; dropPlayer(); stopPeers(); say("Подключаюсь к показу экрана…"); tosend({ t: "share-join", to: m.from }); }
+function onShareStart(m) { if (shareStream) return; dropPlayer(); stopPeers(); statsPrevious.clear(); say("Подключаюсь к показу экрана…"); showShareStats("Подключение к трансляции…"); tosend({ t: "share-join", to: m.from }); }
 async function onShareJoin(m) {
   if (!shareStream) return;
   const pc = mkPeer(m.from);
@@ -339,7 +392,7 @@ async function onOffer(m) {
   pc.ontrack = (e) => {
     if ($("stage").querySelector("video")) return;
     const v = document.createElement("video"); v.playsInline = true; v.controls = true; v.autoplay = true; v.setAttribute("playsinline", ""); v.srcObject = e.streams[0];
-    $("stage").textContent = ""; $("stage").append(v); say(""); v.play().catch(hint);
+    $("stage").textContent = ""; $("stage").append(v); say(""); v.play().catch(hint); refreshShareStats();
   };
   await pc.setRemoteDescription(m.sdp);
   await pc.setLocalDescription(await pc.createAnswer());
@@ -347,4 +400,4 @@ async function onOffer(m) {
 }
 async function onAnswer(m) { const pc = peers[m.from]; if (pc) await pc.setRemoteDescription(m.sdp); }
 async function onIce(m) { const pc = peers[m.from]; if (pc) try { await pc.addIceCandidate(m.c); } catch {} }
-function onShareStop() { stopPeers(); $("stage").textContent = ""; say("Показ экрана закончился."); }
+function onShareStop() { stopPeers(); statsPrevious.clear(); $("stage").textContent = ""; showShareStats("Показ экрана закончился."); say("Показ экрана закончился."); }

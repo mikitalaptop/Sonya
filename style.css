@@ -362,3 +362,7 @@ html:has(#room:not([hidden])), body:has(#room:not([hidden])) { height:100%; over
  html.watch-keyboard-open .watch-side #chat{display:none!important;}
  html.watch-keyboard-open .watch-side #chat-form{display:flex!important;}
 }
+
+
+/* Диагностика качества WebRTC: захват, отправка и приём. */
+.share-stats{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:rgba(var(--scrim),.42);color:var(--dim);font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;min-height:18px;}
