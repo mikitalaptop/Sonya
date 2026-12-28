@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14110f">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Для Сони</title>
+<title>Общее пространство</title>
 <link rel="preload" href="fonts/cormorant-garamond-cyrillic-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="preconnect" href="https://hhqdiagngubwjvasyjki.supabase.co" crossorigin>
@@ -15,13 +15,13 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
 <link rel="manifest" href="manifest.json?v=3">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Н &amp; С">
+<meta name="apple-mobile-web-app-title" content="Пространство">
 </head>
 <body>
 <div class="bg"></div>
 
 <section id="s-login" class="gate" hidden>
-  <p class="eyebrow">SONYA · СОВМЕСТНОЕ ПРОСТРАНСТВО</p>
+  <p class="eyebrow">СОВМЕСТНОЕ ПРОСТРАНСТВО</p>
   <h1>Рады видеть тебя</h1>
   <form id="login-form" autocomplete="on">
     <div class="chips" id="lwho"><button type="button" data-w="Никита">Я Никита</button><button type="button" data-w="Соня">Я Соня</button></div>
@@ -43,9 +43,9 @@
 
 <main id="s-main" class="dashboard" hidden>
   <header class="dash-header">
-    <a class="brand" href="./" aria-label="SONYA — главная">
-      <span class="brand-mark">S</span>
-      <span><b>SONYA</b><small>ВАШЕ ПРОСТРАНСТВО</small></span>
+    <a class="brand" href="./" aria-label="Главная">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span><b>ОБЩЕЕ ПРОСТРАНСТВО</b><small>МУЗЫКА · КИНО · ПЛАНЫ</small></span>
     </a>
     <button class="settings-trigger" data-open-menu type="button" aria-label="Открыть меню">
       <span class="settings-lines"><i></i><i></i></span>
@@ -55,7 +55,7 @@
 
   <section class="welcome-block">
     <p class="eyebrow" id="season-name">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</p>
-    <h1>Время быть<br><em>вместе.</em></h1>
+    <h1>Ваше<br><em>пространство.</em></h1>
     <p class="welcome-copy">Место для ваших планов, музыки и вечеров рядом — даже на расстоянии.</p>
   </section>
 
@@ -117,7 +117,7 @@
     <button class="round-action" data-open="jar" type="button" aria-label="Достать записку">↗</button>
   </section>
 
-  <footer class="dash-footer">SONYA <span>·</span> СОЗДАНО ДЛЯ ВАШИХ МОМЕНТОВ</footer>
+  <footer class="dash-footer">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</footer>
 </main>
 
 <div id="scrim" hidden></div>
@@ -133,10 +133,27 @@
   <p class="eyebrow">Настройки</p>
   <button class="row" id="push-btn" type="button">Уведомления<small id="push-state"></small></button>
   <p class="lead" id="push-hint" hidden>На iPhone уведомления работают, только если открыть сайт с экрана «Домой»: Safari, «Поделиться», «На экран Домой».</p>
-  <p class="eyebrow menu-subtitle">Оформление</p>
-  <div class="chips" id="seasons"></div>
+  <p class="eyebrow menu-subtitle">Сезонная тема</p>
+  <p class="menu-hint">Выбери настроение или оставь автоматическую смену по времени года.</p>
+  <div class="chips" id="seasons" aria-label="Сезонное оформление"></div>
+  <div class="menu-divider"></div>
+  <p class="eyebrow">Помощь</p>
+  <button class="row" data-open="help" type="button">Как пользоваться пространством</button>
   <button class="link logout-link" id="logout">Выйти из аккаунта</button>
 </aside>
+
+<div class="modal" id="m-help" hidden><div class="sheet">
+  <button class="link x" data-close>Закрыть</button>
+  <p class="eyebrow">Краткая справка</p>
+  <h2 class="help-title">Всё важное — рядом</h2>
+  <div class="help-list">
+    <section><b>Совместный просмотр</b><p>Откройте комнату, чтобы смотреть видео вместе и синхронизировать воспроизведение.</p></section>
+    <section><b>Общая музыка</b><p>Добавляйте ссылки на треки в общий плейлист и управляйте воспроизведением.</p></section>
+    <section><b>Наши планы</b><p>Используйте календарь, список желаний и заметки, чтобы собирать общие идеи.</p></section>
+    <section><b>Общение и записки</b><p>Переписывайтесь и оставляйте друг другу короткие тёплые сообщения.</p></section>
+    <section><b>Уведомления и оформление</b><p>Включайте уведомления и выбирайте сезонный вид в меню.</p></section>
+  </div>
+</div></div>
 
 <div class="modal" id="m-jar" hidden><div class="sheet">
   <button class="link x" data-close>Закрыть</button>
