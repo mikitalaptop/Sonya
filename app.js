@@ -64,8 +64,9 @@ $("lwho").onclick = (e) => { if (e.target.dataset.w) { loginWho = e.target.datas
 markWho();
 async function afterLogin(who) {
   store.set("who", who); store.set("wcode", roomKey(ROOM));
-  if (sess.get("in") === "1") return enterMain();   // вернулись в той же вкладке
-  await startQuiz();
+  // Викторина больше не блокирует вход: она будет доступна из отдельного раздела игр.
+  if (sess.get("in") === "1") return enterMain();
+  enterMain();
 }
 $("login-form").onsubmit = async (e) => {
   e.preventDefault();
