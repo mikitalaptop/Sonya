@@ -31,21 +31,35 @@
   <header class="whead">
     <a class="link" href="./">Назад</a>
     <div class="wtitle"><span class="eyebrow">Смотреть вместе</span><span class="wwho" id="who"></span></div>
-    <span></span>
+    <div class="watch-menu">
+      <button class="watch-menu-trigger" id="watch-menu" type="button" aria-label="Открыть управление просмотром" aria-expanded="false" aria-controls="watch-menu-panel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="watch-menu-panel" id="watch-menu-panel" hidden>
+        <form id="url-form" class="wlink" autocomplete="off">
+          <label for="url">Ссылка на видео или сайт</label>
+          <input id="url" type="text" name="video-link" placeholder="Вставь ссылку на сайт или видео" autocapitalize="none" spellcheck="false">
+          <button class="btn" type="submit">Открыть</button>
+        </form>
+        <div class="tools">
+          <button class="link" id="btn-sync-pause" type="button">Пауза / продолжить у обоих</button>
+          <button class="link" id="btn-time" type="button">Отметить время в чате</button>
+          <button class="link" id="btn-share" type="button">Показать экран</button>
+          <button class="link" id="btn-quality" type="button" hidden></button>
+          <button class="link" id="btn-keys" type="button">Клавиши</button>
+        </div>
+      </div>
+    </div>
   </header>
   <div class="wlayout">
     <div class="wmain">
-      <form id="url-form" class="wlink" autocomplete="off">
-        <input id="url" type="text" name="video-link" placeholder="YouTube, VK Видео, RuTube, .mp4 / .m3u8 или embed-ссылка" autocapitalize="none" spellcheck="false">
-        <button class="btn" type="submit">Смотреть</button>
-      </form>
       <div class="stagewrap" id="wrap">
         <div class="stage" id="stage"><p class="ph">Вставь ссылку на видео или покажи экран</p></div>
         <div id="wmsg" role="status" hidden></div>
         <div id="toast" hidden></div>
         <button class="link" id="wexit" hidden>Закрыть</button>
       </div>
-      <div class="tools"><button class="link" id="btn-fs">На весь экран</button><button class="link" id="btn-sync-pause" type="button">Пауза / продолжить у обоих</button><button class="link" id="btn-time" type="button">Отметить время в чате</button><button class="link" id="btn-share">Показать экран</button><button class="link" id="btn-quality" hidden></button><button class="link" id="btn-keys">Клавиши</button></div>
+      <div class="tools stage-tools"><button class="link" id="btn-fs" type="button">На весь экран</button></div>
     </div>
     <aside class="wside">
       <p class="eyebrow">Чат комнаты</p>

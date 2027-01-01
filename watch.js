@@ -53,15 +53,22 @@ const store = {
 
 /* ---------- Плееры: каждый отдаёт play / pause / seek / time ---------- */
 const loadScript = (() => { const c = {}; return (src) => (c[src] ??= new Promise((ok, no) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = no; document.head.append(e); })); })();
-// Без fullscreen в allow: плеер внутри iframe не может уйти в полный экран сам — только нашей кнопкой.
-const frame = (box, src) => { const f = document.createElement("iframe"); f.src = src; f.allow = "autoplay; encrypted-media; picture-in-picture"; box.append(f); return f; };
+// Разрешаем встроенным плеерам использовать собственную кнопку fullscreen.
+const frame = (box, src) => {
+  const f = document.createElement("iframe");
+  f.src = src;
+  f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  f.allowFullscreen = true;
+  box.append(f);
+  return f;
+};
 
 const ADAPTERS = {
   async yt(box, p, emit) {
     if (!(window.YT && YT.Player)) await new Promise((r) => { window.onYouTubeIframeAPIReady = r; loadScript("https://www.youtube.com/iframe_api"); });
     const holder = document.createElement("div"); box.append(holder);
     return new Promise((res) => {
-      const pl = new YT.Player(holder, { videoId: p.id, playerVars: { playsinline: 1, rel: 0, fs: 0 }, events: { // fs:0 — полный экран только нашей кнопкой, не кнопкой YouTube
+      const pl = new YT.Player(holder, { videoId: p.id, playerVars: { playsinline: 1, rel: 0, fs: 1 }, events: {
         onReady: () => res({ play: () => pl.playVideo(), pause: () => pl.pauseVideo(), seek: (t) => pl.seekTo(t, true), time: () => pl.getCurrentTime() || 0, destroy: () => pl.destroy(), canControl: true }),
         onStateChange: (e) => { if (e.data === 1) emit("play"); else if (e.data === 2) emit("pause"); }
       } });
@@ -88,7 +95,7 @@ const ADAPTERS = {
     return { play: () => pl.play(), pause: () => pl.pause(), seek: (x) => pl.seek(x), time: () => t, destroy() {}, canControl: true };
   },
   async file(box, p, emit) {
-    const v = document.createElement("video"); v.controls = true; v.playsInline = true; v.setAttribute("controlslist", "nofullscreen"); box.append(v);
+    const v = document.createElement("video"); v.controls = true; v.playsInline = true; box.append(v);
     let hls;
     if (/\.m3u8/i.test(p.url) && !v.canPlayType("application/vnd.apple.mpegurl")) {
       await loadScript("https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js");
@@ -101,7 +108,8 @@ const ADAPTERS = {
   async embed(box, p) {
     const f = document.createElement("iframe");
     f.sandbox = "allow-scripts allow-same-origin allow-forms allow-presentation"; // произвольный сайт: без попапов и ухода со страницы; до src, иначе не применится к первой загрузке
-    f.allow = "autoplay; encrypted-media; picture-in-picture";
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
     f.src = p.url;
     box.append(f);
     return { play() {}, pause() {}, seek() {}, time: () => 0, destroy() {}, canControl: false };
@@ -196,8 +204,26 @@ $("chat-form").onsubmit = (e) => {
   const t = $("cin").value.trim().slice(0, 500); if (!t) return;
   addMsg(me, t, true, replyTo); send({ t: "chat", name: me, text: t, reply: replyTo }); $("cin").value = ""; clearReply();
 };
-$("url-form").onsubmit = (e) => { e.preventDefault(); const u = $("url").value.trim(); if (u) loadMedia(u, true); };
+const watchMenu = $("watch-menu");
+const watchMenuPanel = $("watch-menu-panel");
+function closeWatchMenu() { watchMenuPanel.hidden = true; watchMenu.setAttribute("aria-expanded", "false"); }
+function toggleWatchMenu() {
+  const open = watchMenuPanel.hidden;
+  watchMenuPanel.hidden = !open;
+  watchMenu.setAttribute("aria-expanded", String(open));
+}
+watchMenu.onclick = toggleWatchMenu;
+document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest(".watch-menu")) closeWatchMenu();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeWatchMenu(); });
+$("url-form").onsubmit = (e) => {
+  e.preventDefault();
+  const u = $("url").value.trim();
+  if (u) { loadMedia(u, true); closeWatchMenu(); }
+};
 $("btn-sync-pause").onclick = () => {
+  closeWatchMenu();
   if (!pl || !pl.canControl) {
     say("Синхронная пауза недоступна на этом сайте: его плеер не предоставляет управление внешней странице.", 6500);
     return;
@@ -211,6 +237,7 @@ $("btn-sync-pause").onclick = () => {
   setTimeout(() => { applying = false; }, 650);
 };
 $("btn-time").onclick = () => {
+  closeWatchMenu();
   if (!pl || !pl.canControl) {
     say("У этого сайта нельзя получить текущее время автоматически. Для меток времени используй встроенные средства самого сайта.", 6500);
     return;
@@ -300,18 +327,6 @@ $("btn-fs").onclick = () => {
 };
 $("wexit").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); $("wrap").classList.remove("theater"); syncFs(); };
 document.addEventListener("fullscreenchange", syncFs);
-// Страховка: если в полный экран ушёл не наш блок (плеер внутри iframe, видео), возвращаем в окно.
-function guardFs() {
-  const fe = document.fullscreenElement || document.webkitFullscreenElement;
-  if (fe && fe !== $("wrap")) {
-    const ex = document.exitFullscreen || document.webkitExitFullscreen;
-    if (ex) Promise.resolve(ex.call(document)).catch(() => {});
-    say("Сторонний сайт запросил системный полный экран. Он ограничен, чтобы не перекрывать комнату; используй кнопку «На весь экран» под окном просмотра.", 6500);
-  }
-}
-document.addEventListener("fullscreenchange", guardFs);
-document.addEventListener("webkitfullscreenchange", guardFs);
-
 /* ---------- Показ экрана (только с компьютера) ---------- */
 const myId = Math.random().toString(36).slice(2, 10);
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
@@ -347,12 +362,13 @@ async function configureVideoSender(sender) {
   } catch {}
 }
 $("btn-quality").onclick = () => {
+  closeWatchMenu();
   const order = Object.keys(QUALITIES); quality = order[(order.indexOf(quality) + 1) % order.length]; store.set("wq", quality);
   $("btn-quality").textContent = qualityLabel();
   Object.values(peers).forEach((pc) => pc.getSenders().filter((s) => s.track && s.track.kind === "video").forEach(configureVideoSender));
 };
 if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia)) $("btn-share").hidden = true;
-$("btn-share").onclick = () => (shareStream ? stopShare() : startShare());
+$("btn-share").onclick = () => { closeWatchMenu(); return shareStream ? stopShare() : startShare(); };
 async function startShare() {
   try {
     shareStream = await navigator.mediaDevices.getDisplayMedia({
@@ -389,7 +405,7 @@ async function onOffer(m) {
   const pc = mkPeer(m.from);
   pc.ontrack = (e) => {
     if ($("stage").querySelector("video")) return;
-    const v = document.createElement("video"); v.playsInline = true; v.controls = true; v.autoplay = true; v.setAttribute("playsinline", ""); v.setAttribute("controlslist", "nofullscreen"); v.srcObject = e.streams[0];
+    const v = document.createElement("video"); v.playsInline = true; v.controls = true; v.autoplay = true; v.setAttribute("playsinline", ""); v.srcObject = e.streams[0];
     $("stage").textContent = ""; $("stage").append(v); say(""); v.play().catch(hint);
   };
   await pc.setRemoteDescription(m.sdp);
@@ -411,7 +427,7 @@ $("chat").onclick = (e) => { const row = e.target.closest(".crow"); if (row && r
 const seekBy = (d) => { if (pl && pl.seek) pl.seek(Math.max(0, pl.time() + d)); };
 const togglePlay = () => { if (!pl) return; if (last.playing) pl.pause(); else pl.play(); };
 const toggleKeys = (on) => { $("keys").hidden = on === undefined ? !$("keys").hidden : !on; };
-$("btn-keys").onclick = () => toggleKeys();
+$("btn-keys").onclick = () => { closeWatchMenu(); toggleKeys(); };
 $("keys").onclick = () => toggleKeys(false);
 document.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) b.blur(); }); // чтобы Пробел не нажимал последнюю кнопку
 document.addEventListener("keydown", (e) => {

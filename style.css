@@ -196,8 +196,8 @@ html:has(.cview:not([hidden])),html:has(#fp:not([hidden])){overflow:hidden}
 /* ---------- Смотреть вместе ---------- */
 html:has(#room:not([hidden])),body:has(#room:not([hidden])){height:100%;overflow:hidden}
 #room{position:fixed;left:0;right:0;top:var(--watch-top,0px);width:100%;max-width:1860px;margin:0 auto;height:var(--watch-height,100dvh);display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 18px max(12px,env(safe-area-inset-bottom));overflow:hidden;overscroll-behavior:contain}
-.whead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:10px}
-.whead .link{justify-self:start}
+.whead{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:10px}
+.whead>a.link{justify-self:start}
 .wtitle{text-align:center;line-height:1.25}
 .wtitle .eyebrow{display:block;margin:0 0 2px}
 .wwho{font-size:13px;color:var(--dim)}
@@ -205,9 +205,18 @@ html:has(#room:not([hidden])),body:has(#room:not([hidden])){height:100%;overflow
 .wmain{min-width:0;min-height:0;display:flex;flex-direction:column;gap:10px}
 .wside{min-width:0;min-height:0;display:flex;flex-direction:column;padding-left:22px;border-left:1px solid var(--line)}
 .wside .eyebrow{margin:4px 0 6px}
-.wlink{display:flex;gap:12px;align-items:flex-end}
-.wlink input{margin:0;font-size:16px}
-.wlink .btn{width:auto;flex:none;padding:12px 18px}
+.wlink{display:grid;gap:8px;align-items:stretch}
+.wlink label{font-size:12px;color:var(--dim)}
+.wlink input{margin:0;font-size:15px;min-width:0}
+.wlink .btn{width:100%;flex:none;padding:10px 14px}
+.watch-menu{position:relative;justify-self:end;z-index:65}
+.watch-menu-trigger{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:rgba(var(--scrim),.55);color:var(--ink)}
+.watch-menu-trigger svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.watch-menu-trigger[aria-expanded="true"]{border-color:var(--accent);color:var(--accent)}
+.watch-menu-panel{position:absolute;top:calc(100% + 8px);right:0;width:min(330px,calc(100vw - 24px));max-height:min(72vh,560px);overflow:auto;padding:16px;background:rgba(18,25,22,.98);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.38);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.watch-menu-panel .tools{display:grid;gap:2px;margin-top:12px}
+.watch-menu-panel .tools .link{text-align:left;padding:10px 2px;border-top:1px solid rgba(246,239,230,.1);font-size:12px}
+.stage-tools{justify-content:flex-start;gap:0}
 .stagewrap{position:relative;flex:none;width:min(100%,calc((var(--watch-height,100dvh) - 175px) * 1.7778));margin-inline:auto;background:#000;border-radius:6px;overflow:hidden}
 .stagewrap:fullscreen,.stagewrap.theater{width:100%;position:fixed;inset:0;z-index:50;display:flex;align-items:center;border-radius:0}
 .stage{width:100%;aspect-ratio:16/9}
@@ -232,7 +241,7 @@ html:has(#room:not([hidden])),body:has(#room:not([hidden])){height:100%;overflow
   .wlayout{display:flex;flex-direction:column;gap:8px}
   .wmain{flex:none}
   .wside{flex:1;padding:6px 0 0;border-left:0;border-top:1px solid var(--line)}
-  html.watch-keyboard-open .whead,html.watch-keyboard-open .wlink,html.watch-keyboard-open .tools{display:none}
+  html.watch-keyboard-open .whead,html.watch-keyboard-open .stage-tools{display:none}
   html.watch-keyboard-open .stage{aspect-ratio:auto;height:26vh}
 }
 
@@ -416,6 +425,6 @@ input[type=time]{min-width:0;color-scheme:dark}
 #net{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:90;max-width:92vw;padding:8px 14px;border-radius:16px;background:rgba(var(--scrim),.96);border:1px solid var(--line);font-size:13px;text-align:center}
 
 /* Синхронные действия и временные метки совместного просмотра */
-.tools{flex-wrap:wrap;align-items:center;row-gap:8px}
+.stage-tools{align-items:center}
 .time-marker{display:inline-flex;align-items:center;margin:6px 0 0 6px;padding:3px 9px;border:1px solid var(--accent);border-radius:14px;color:var(--accent);background:transparent;font:inherit;font-size:12px;cursor:pointer}
 .time-marker:active{background:var(--accent);color:rgb(var(--scrim))}
