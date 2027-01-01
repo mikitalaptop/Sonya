@@ -53,14 +53,15 @@ const store = {
 
 /* ---------- Плееры: каждый отдаёт play / pause / seek / time ---------- */
 const loadScript = (() => { const c = {}; return (src) => (c[src] ??= new Promise((ok, no) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = no; document.head.append(e); })); })();
-const frame = (box, src) => { const f = document.createElement("iframe"); f.src = src; f.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture"; f.allowFullscreen = true; box.append(f); return f; };
+// Без fullscreen в allow: плеер внутри iframe не может уйти в полный экран сам — только нашей кнопкой.
+const frame = (box, src) => { const f = document.createElement("iframe"); f.src = src; f.allow = "autoplay; encrypted-media; picture-in-picture"; box.append(f); return f; };
 
 const ADAPTERS = {
   async yt(box, p, emit) {
     if (!(window.YT && YT.Player)) await new Promise((r) => { window.onYouTubeIframeAPIReady = r; loadScript("https://www.youtube.com/iframe_api"); });
     const holder = document.createElement("div"); box.append(holder);
     return new Promise((res) => {
-      const pl = new YT.Player(holder, { videoId: p.id, playerVars: { playsinline: 1, rel: 0 }, events: {
+      const pl = new YT.Player(holder, { videoId: p.id, playerVars: { playsinline: 1, rel: 0, fs: 0 }, events: { // fs:0 — полный экран только нашей кнопкой, не кнопкой YouTube
         onReady: () => res({ play: () => pl.playVideo(), pause: () => pl.pauseVideo(), seek: (t) => pl.seekTo(t, true), time: () => pl.getCurrentTime() || 0, destroy: () => pl.destroy() }),
         onStateChange: (e) => { if (e.data === 1) emit("play"); else if (e.data === 2) emit("pause"); }
       } });
@@ -87,7 +88,7 @@ const ADAPTERS = {
     return { play: () => pl.play(), pause: () => pl.pause(), seek: (x) => pl.seek(x), time: () => t, destroy() {} };
   },
   async file(box, p, emit) {
-    const v = document.createElement("video"); v.controls = true; v.playsInline = true; box.append(v);
+    const v = document.createElement("video"); v.controls = true; v.playsInline = true; v.setAttribute("controlslist", "nofullscreen"); box.append(v);
     let hls;
     if (/\.m3u8/i.test(p.url) && !v.canPlayType("application/vnd.apple.mpegurl")) {
       await loadScript("https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js");
@@ -95,6 +96,15 @@ const ADAPTERS = {
     } else v.src = p.url;
     v.onplay = () => emit("play"); v.onpause = () => emit("pause");
     return { play: () => v.play().catch(() => hint()), pause: () => v.pause(), seek: (x) => { v.currentTime = x; }, time: () => v.currentTime, destroy: () => hls && hls.destroy() };
+  },
+  // Чужой плеер без известного API: синхронна только загрузка, play/pause — вручную внутри плеера.
+  async embed(box, p) {
+    const f = document.createElement("iframe");
+    f.sandbox = "allow-scripts allow-same-origin allow-forms allow-presentation"; // произвольный сайт: без попапов и ухода со страницы; до src, иначе не применится к первой загрузке
+    f.allow = "autoplay; encrypted-media; picture-in-picture";
+    f.src = p.url;
+    box.append(f);
+    return { play() {}, pause() {}, seek() {}, time: () => 0, destroy() {} };
   }
 };
 function parse(u) {
@@ -105,7 +115,7 @@ function parse(u) {
   if ((m = u.match(/rutube\.ru\/(?:video|play\/embed)\/([0-9a-f]{32})/i))) return { kind: "rt", id: m[1] };
   if ((m = u.match(/(?:vk\.com|vkvideo\.ru)\/video(-?\d+)_(\d+)/)) || (m = u.match(/video_ext\.php\?oid=(-?\d+)&id=(\d+)/))) return { kind: "vk", oid: m[1], id: m[2] };
   if (/\.(mp4|webm|m3u8)(\?|#|$)/i.test(u)) return { kind: "file", url: u };
-  return null;
+  return { kind: "embed", url: u };
 }
 
 /* ---------- Синхронизация ---------- */
@@ -136,12 +146,13 @@ setInterval(() => { // ручная перемотка: время ушло от
 
 async function loadMedia(u, broadcast) {
   const p = parse(u);
-  if (!p) { say("Эту ссылку открыть не получится. Подойдут YouTube, VK Видео, RuTube или прямая ссылка на видео (https)."); return; }
+  if (!p) { say("Нужна ссылка https: YouTube, VK Видео, RuTube, прямая ссылка на видео или embed-ссылка плеера."); return; }
   say("Загружаю…", 0); if (shareStream) stopShare(); else stopPeers();
   if (pl) { try { pl.destroy(); } catch {} pl = null; }
   $("stage").textContent = ""; url = u; $("url").value = u;
   try { pl = await ADAPTERS[p.kind]($("stage"), p, emit); } catch { say("Не получилось открыть это видео."); return; }
-  say("");
+  if (p.kind === "embed") say("Внешний плеер: play/pause — вручную внутри плеера, синхронна только загрузка. Если экран пуст — сайт запрещает встраивание.", 9000);
+  else say("");
   if (broadcast) send({ t: "load", url: u });
   if (pending) { applyState(pending); pending = null; }
 }
@@ -242,6 +253,17 @@ $("btn-fs").onclick = () => {
 };
 $("wexit").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); $("wrap").classList.remove("theater"); syncFs(); };
 document.addEventListener("fullscreenchange", syncFs);
+// Страховка: если в полный экран ушёл не наш блок (плеер внутри iframe, видео), возвращаем в окно.
+function guardFs() {
+  const fe = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fe && fe !== $("wrap")) {
+    const ex = document.exitFullscreen || document.webkitExitFullscreen;
+    if (ex) Promise.resolve(ex.call(document)).catch(() => {});
+    say("Полный экран — только кнопкой «На весь экран» под видео.");
+  }
+}
+document.addEventListener("fullscreenchange", guardFs);
+document.addEventListener("webkitfullscreenchange", guardFs);
 
 /* ---------- Показ экрана (только с компьютера) ---------- */
 const myId = Math.random().toString(36).slice(2, 10);
@@ -320,7 +342,7 @@ async function onOffer(m) {
   const pc = mkPeer(m.from);
   pc.ontrack = (e) => {
     if ($("stage").querySelector("video")) return;
-    const v = document.createElement("video"); v.playsInline = true; v.controls = true; v.autoplay = true; v.setAttribute("playsinline", ""); v.srcObject = e.streams[0];
+    const v = document.createElement("video"); v.playsInline = true; v.controls = true; v.autoplay = true; v.setAttribute("playsinline", ""); v.setAttribute("controlslist", "nofullscreen"); v.srcObject = e.streams[0];
     $("stage").textContent = ""; $("stage").append(v); say(""); v.play().catch(hint);
   };
   await pc.setRemoteDescription(m.sdp);
