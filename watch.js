@@ -62,7 +62,7 @@ const ADAPTERS = {
     const holder = document.createElement("div"); box.append(holder);
     return new Promise((res) => {
       const pl = new YT.Player(holder, { videoId: p.id, playerVars: { playsinline: 1, rel: 0, fs: 0 }, events: { // fs:0 — полный экран только нашей кнопкой, не кнопкой YouTube
-        onReady: () => res({ play: () => pl.playVideo(), pause: () => pl.pauseVideo(), seek: (t) => pl.seekTo(t, true), time: () => pl.getCurrentTime() || 0, destroy: () => pl.destroy() }),
+        onReady: () => res({ play: () => pl.playVideo(), pause: () => pl.pauseVideo(), seek: (t) => pl.seekTo(t, true), time: () => pl.getCurrentTime() || 0, destroy: () => pl.destroy(), canControl: true }),
         onStateChange: (e) => { if (e.data === 1) emit("play"); else if (e.data === 2) emit("pause"); }
       } });
     });
@@ -77,7 +77,7 @@ const ADAPTERS = {
       if (m.type === "player:currentTime") t = m.data.time;
       else if (m.type === "player:changeState") { if (m.data.state === "playing") emit("play"); else if (m.data.state === "paused") emit("pause"); }
     }, { signal: ac.signal });
-    return { play: () => send("player:play"), pause: () => send("player:pause"), seek: (x) => send("player:setCurrentTime", { time: x }), time: () => t, destroy: () => ac.abort() };
+    return { play: () => send("player:play"), pause: () => send("player:pause"), seek: (x) => send("player:setCurrentTime", { time: x }), time: () => t, destroy: () => ac.abort(), canControl: true };
   },
   async vk(box, p, emit) {
     const f = frame(box, `https://vk.com/video_ext.php?oid=${p.oid}&id=${p.id}&hd=2&js_api=1`);
@@ -85,7 +85,7 @@ const ADAPTERS = {
     const pl = VK.VideoPlayer(f); let t = 0;
     pl.on("started", () => emit("play")); pl.on("resumed", () => emit("play")); pl.on("paused", () => emit("pause"));
     pl.on("timeupdate", (e) => { t = typeof e === "number" ? e : e?.time ?? t; });
-    return { play: () => pl.play(), pause: () => pl.pause(), seek: (x) => pl.seek(x), time: () => t, destroy() {} };
+    return { play: () => pl.play(), pause: () => pl.pause(), seek: (x) => pl.seek(x), time: () => t, destroy() {}, canControl: true };
   },
   async file(box, p, emit) {
     const v = document.createElement("video"); v.controls = true; v.playsInline = true; v.setAttribute("controlslist", "nofullscreen"); box.append(v);
@@ -95,7 +95,7 @@ const ADAPTERS = {
       hls = new Hls(); hls.loadSource(p.url); hls.attachMedia(v);
     } else v.src = p.url;
     v.onplay = () => emit("play"); v.onpause = () => emit("pause");
-    return { play: () => v.play().catch(() => hint()), pause: () => v.pause(), seek: (x) => { v.currentTime = x; }, time: () => v.currentTime, destroy: () => hls && hls.destroy() };
+    return { play: () => v.play().catch(() => hint()), pause: () => v.pause(), seek: (x) => { v.currentTime = x; }, time: () => v.currentTime, destroy: () => hls && hls.destroy(), canControl: true };
   },
   // Чужой плеер без известного API: синхронна только загрузка, play/pause — вручную внутри плеера.
   async embed(box, p) {
@@ -104,7 +104,7 @@ const ADAPTERS = {
     f.allow = "autoplay; encrypted-media; picture-in-picture";
     f.src = p.url;
     box.append(f);
-    return { play() {}, pause() {}, seek() {}, time: () => 0, destroy() {} };
+    return { play() {}, pause() {}, seek() {}, time: () => 0, destroy() {}, canControl: false };
   }
 };
 function parse(u) {
@@ -158,11 +158,35 @@ async function loadMedia(u, broadcast) {
 }
 
 /* ---------- Чат ---------- */
-function addMsg(name, text, mine, reply) {
+const timeLabel = (seconds) => {
+  const t = Math.max(0, Math.floor(Number(seconds) || 0));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+};
+function seekTogether(seconds, broadcast = true) {
+  if (!Number.isFinite(seconds) || seconds < 0) return;
+  if (!pl || !pl.canControl) {
+    say("У этого сайта нет доступного управления перемоткой. Метка времени видна обоим, но перейти по ней автоматически нельзя.", 6500);
+    return;
+  }
+  applying = true;
+  pl.seek(seconds);
+  last = { t: seconds, at: Date.now(), playing: last.playing };
+  if (broadcast) send({ t: "seek", time: seconds });
+  setTimeout(() => { applying = false; }, 700);
+}
+function addMsg(name, text, mine, reply, marker = null) {
   const row = document.createElement("div"), bub = document.createElement("div"), c = $("chat");
   row.className = "crow " + (mine ? "me" : "them"); bub.className = "bub"; row._m = { name: mine ? me : name, text };
   if (reply) { const q = document.createElement("div"), qb = document.createElement("b"); q.className = "quote"; qb.textContent = reply.name; q.append(qb, document.createTextNode(reply.text)); bub.append(q); }
-  bub.append(document.createTextNode(text)); row.append(bub);
+  bub.append(document.createTextNode(text));
+  if (marker != null) {
+    const jump = document.createElement("button");
+    jump.type = "button"; jump.className = "time-marker"; jump.textContent = `▶ ${timeLabel(marker)}`;
+    jump.title = "Перейти к этому моменту у обоих участников";
+    jump.onclick = (e) => { e.stopPropagation(); seekTogether(Number(marker), true); };
+    bub.append(jump);
+  }
+  row.append(bub);
   if (!mine) { const n = document.createElement("small"); n.textContent = name; row.append(n); }
   c.append(row); while (c.children.length > 150) c.firstChild.remove();
   c.scrollTop = c.scrollHeight;
@@ -173,11 +197,34 @@ $("chat-form").onsubmit = (e) => {
   addMsg(me, t, true, replyTo); send({ t: "chat", name: me, text: t, reply: replyTo }); $("cin").value = ""; clearReply();
 };
 $("url-form").onsubmit = (e) => { e.preventDefault(); const u = $("url").value.trim(); if (u) loadMedia(u, true); };
+$("btn-sync-pause").onclick = () => {
+  if (!pl || !pl.canControl) {
+    say("Синхронная пауза недоступна на этом сайте: его плеер не предоставляет управление внешней странице.", 6500);
+    return;
+  }
+  const playing = !last.playing;
+  applying = true;
+  if (playing) pl.play(); else pl.pause();
+  // Передаём состояние явно: у некоторых внешних плееров событие приходит с задержкой.
+  last = { t: pl.time(), at: Date.now(), playing };
+  send({ t: "state", playing, time: last.t });
+  setTimeout(() => { applying = false; }, 650);
+};
+$("btn-time").onclick = () => {
+  if (!pl || !pl.canControl) {
+    say("У этого сайта нельзя получить текущее время автоматически. Для меток времени используй встроенные средства самого сайта.", 6500);
+    return;
+  }
+  const time = pl.time();
+  addMsg(me, "Отметка времени", true, null, time);
+  send({ t: "chat", name: me, text: "Отметка времени", marker: time });
+};
 
 /* ---------- Вход в комнату ---------- */
 function onMsg(m) {
   if (m.to && m.to !== myId) return;
-  if (m.t === "chat") { addMsg(m.name, m.text, false, m.reply); notify(m.name, m.text); }
+  if (m.t === "chat") { addMsg(m.name, m.text, false, m.reply, m.marker); notify(m.name, m.text); }
+  else if (m.t === "seek") seekTogether(Number(m.time), false);
   else if (m.t === "share-start") onShareStart(m);
   else if (m.t === "share-join") onShareJoin(m);
   else if (m.t === "offer") onOffer(m);
@@ -259,7 +306,7 @@ function guardFs() {
   if (fe && fe !== $("wrap")) {
     const ex = document.exitFullscreen || document.webkitExitFullscreen;
     if (ex) Promise.resolve(ex.call(document)).catch(() => {});
-    say("Полный экран — только кнопкой «На весь экран» под видео.");
+    say("Сторонний сайт запросил системный полный экран. Он ограничен, чтобы не перекрывать комнату; используй кнопку «На весь экран» под окном просмотра.", 6500);
   }
 }
 document.addEventListener("fullscreenchange", guardFs);

@@ -414,3 +414,8 @@ input[type=time]{min-width:0;color-scheme:dark}
 #quiz-next{margin-top:14px}
 #start-input{color-scheme:dark;margin-bottom:6px}
 #net{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:90;max-width:92vw;padding:8px 14px;border-radius:16px;background:rgba(var(--scrim),.96);border:1px solid var(--line);font-size:13px;text-align:center}
+
+/* Синхронные действия и временные метки совместного просмотра */
+.tools{flex-wrap:wrap;align-items:center;row-gap:8px}
+.time-marker{display:inline-flex;align-items:center;margin:6px 0 0 6px;padding:3px 9px;border:1px solid var(--accent);border-radius:14px;color:var(--accent);background:transparent;font:inherit;font-size:12px;cursor:pointer}
+.time-marker:active{background:var(--accent);color:rgb(var(--scrim))}
