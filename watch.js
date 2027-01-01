@@ -320,13 +320,42 @@ function notify(name, text) {
 document.addEventListener("visibilitychange", () => { if (!document.hidden) document.title = "Смотреть вместе"; });
 
 /* ---------- Свой полноэкранный режим (внутри него видно всплывашку с сообщением) ---------- */
-function syncFs() { $("wexit").hidden = !isFull(); if (!isFull()) $("toast").hidden = true; }
+function syncFs() {
+  $("wexit").hidden = !isFull();
+  if (!isFull()) $("toast").hidden = true;
+}
 $("btn-fs").onclick = () => {
   const w = $("wrap"), req = w.requestFullscreen || w.webkitRequestFullscreen;
+  // Полноэкранная кнопка комнаты всегда управляет только всей комнатой.
+  w.classList.remove("player-expanded");
   if (req) req.call(w); else { w.classList.add("theater"); syncFs(); }
 };
-$("wexit").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); $("wrap").classList.remove("theater"); syncFs(); };
+$("wexit").onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  $("wrap").classList.remove("theater", "player-expanded");
+  syncFs();
+};
 document.addEventListener("fullscreenchange", syncFs);
+
+// Сторонний iframe не может сам включить CSS-режим внутри родительской страницы:
+// его fullscreen-запрос поднимает iframe на весь экран устройства. Если браузер
+// сообщает родительской странице о таком переходе, сразу выходим из системного
+// fullscreen и увеличиваем только нашу область просмотра, сохраняя 16:9.
+// Разрешение fullscreen у iframe оставлено включённым, поэтому кнопки сайта
+// не скрываются и не блокируются искусственно.
+function containExternalFullscreen() {
+  const w = $("wrap");
+  const fe = document.fullscreenElement || document.webkitFullscreenElement;
+  if (!fe || fe === w) return;
+  w.classList.add("player-expanded");
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  if (exit) {
+    try { Promise.resolve(exit.call(document)).catch(() => {}); } catch {}
+  }
+  requestAnimationFrame(syncFs);
+}
+document.addEventListener("fullscreenchange", containExternalFullscreen);
+document.addEventListener("webkitfullscreenchange", containExternalFullscreen);
 /* ---------- Показ экрана (только с компьютера) ---------- */
 const myId = Math.random().toString(36).slice(2, 10);
 const ICE = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };

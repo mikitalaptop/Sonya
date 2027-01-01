@@ -218,6 +218,9 @@ html:has(#room:not([hidden])),body:has(#room:not([hidden])){height:100%;overflow
 .watch-menu-panel .tools .link{text-align:left;padding:10px 2px;border-top:1px solid rgba(246,239,230,.1);font-size:12px}
 .stage-tools{justify-content:flex-start;gap:0}
 .stagewrap{position:relative;flex:none;width:min(100%,calc((var(--watch-height,100dvh) - 175px) * 1.7778));margin-inline:auto;background:#000;border-radius:6px;overflow:hidden}
+/* Запрос fullscreen из внешнего iframe возвращаем в обычный layout комнаты.
+   Увеличивается только контейнер плеера; пропорции видео остаются 16:9. */
+.stagewrap.player-expanded{width:100%;max-width:none;margin-inline:0;border-radius:4px}
 .stagewrap:fullscreen,.stagewrap.theater{width:100%;position:fixed;inset:0;z-index:50;display:flex;align-items:center;border-radius:0}
 .stage{width:100%;aspect-ratio:16/9}
 .stagewrap:fullscreen .stage,.stagewrap.theater .stage{aspect-ratio:auto;height:100%}
