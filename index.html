@@ -32,15 +32,6 @@
   </form>
 </section>
 
-<section id="s-quiz" class="gate" hidden>
-  <p class="eyebrow">Вопрос <span id="quiz-n">1</span> из <span id="quiz-t">3</span></p>
-  <h1>Какая песня играет?</h1>
-  <button class="btn" id="quiz-play" type="button">Включить песню</button>
-  <div id="quiz-options" class="stack"></div>
-  <p class="msg" id="quiz-msg" role="alert"></p>
-  <div id="qbox" class="qbox" aria-hidden="true"></div>
-</section>
-
 <main id="s-main" class="dashboard" hidden>
   <header class="dash-header">
     <a class="brand" href="./" aria-label="Главная">
@@ -81,29 +72,35 @@
     </div>
     <div class="feature-grid">
       <a class="feature-card feature-watch" href="watch.html">
-        <span class="feature-icon">▶</span>
+        <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span>
         <span class="feature-label">ВМЕСТЕ</span>
         <b>Смотреть<br>фильмы</b>
         <small>Открыть комнату <span>↗</span></small>
       </a>
       <button class="feature-card" data-open="music" type="button">
-        <span class="feature-icon">♫</span>
+        <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="16" r="2.2"/></svg></span>
         <span class="feature-label">МУЗЫКА</span>
         <b>Общий<br>плейлист</b>
         <small>Выбрать музыку <span>↗</span></small>
       </button>
       <button class="feature-card" data-open="plan" type="button">
-        <span class="feature-icon">▦</span>
+        <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M9 3.5v4M15 3.5v4"/></svg></span>
         <span class="feature-label">ПЛАНЫ</span>
         <b>Наши<br>идеи</b>
         <small>Календарь и заметки <span>↗</span></small>
       </button>
       <button class="feature-card" data-open="chat" type="button">
-        <span class="feature-icon">✳</span>
+        <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/></svg></span>
         <span class="feature-label">ОБЩЕНИЕ</span>
         <b>Наш<br>диалог</b>
         <small>Открыть сообщения <span>↗</span></small>
         <i class="dot cdot" hidden></i>
+      </button>
+      <button class="feature-card" data-open="quiz" type="button">
+        <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></span>
+        <span class="feature-label">ИГРА</span>
+        <b>Угадай<br>песню</b>
+        <small>Проверить слух <span>↗</span></small>
       </button>
     </div>
   </section>
@@ -120,6 +117,7 @@
   <footer class="dash-footer">ВАШЕ ОБЩЕЕ ПРОСТРАНСТВО</footer>
 </main>
 
+<div id="net" role="status" hidden>Нет интернета. Всё продолжится, когда связь вернётся.</div>
 <div id="scrim" hidden></div>
 <aside id="menu" aria-hidden="true">
   <div class="menu-head"><span class="eyebrow">Навигация</span><button class="link" data-close-menu>Закрыть</button></div>
@@ -128,11 +126,13 @@
   <button class="row" data-open="music" type="button">Общая музыка</button>
   <button class="row" data-open="plan" type="button">Наши планы</button>
   <button class="row" data-open="chat" type="button">Общение<i class="dot cdot" hidden></i></button>
+  <button class="row" data-open="quiz" type="button">Игра «Угадай песню»</button>
   <button class="row" data-open="jar" type="button">Тёплая записка</button>
   <div class="menu-divider"></div>
   <p class="eyebrow">Настройки</p>
   <button class="row" id="push-btn" type="button">Уведомления<small id="push-state"></small></button>
   <p class="lead" id="push-hint" hidden>На iPhone уведомления работают, только если открыть сайт с экрана «Домой»: Safari, «Поделиться», «На экран Домой».</p>
+  <button class="row" data-open="date" type="button">Дата счётчика</button>
   <p class="eyebrow menu-subtitle">Сезонная тема</p>
   <p class="menu-hint">Выбери настроение или оставь автоматическую смену по времени года.</p>
   <div class="chips" id="seasons" aria-label="Сезонное оформление"></div>
@@ -151,8 +151,39 @@
     <section><b>Общая музыка</b><p>Добавляйте ссылки на треки в общий плейлист и управляйте воспроизведением.</p></section>
     <section><b>Наши планы</b><p>Используйте календарь, список желаний и заметки, чтобы собирать общие идеи.</p></section>
     <section><b>Общение и записки</b><p>Переписывайтесь и оставляйте друг другу короткие тёплые сообщения.</p></section>
+    <section><b>Игра «Угадай песню»</b><p>Включайте песню из общего плейлиста и угадывайте название среди вариантов.</p></section>
     <section><b>Уведомления и оформление</b><p>Включайте уведомления и выбирайте сезонный вид в меню.</p></section>
   </div>
+</div></div>
+
+<div class="modal" id="m-quiz" hidden><div class="sheet">
+  <button class="link x" data-close>Закрыть</button>
+  <p class="eyebrow">Игра</p>
+  <h2 class="help-title">Угадай песню</h2>
+  <div id="q-load"><p class="lead" id="q-status"></p></div>
+  <div id="q-play" hidden>
+    <p class="eyebrow">Вопрос <span id="quiz-n">1</span> из <span id="quiz-t">5</span></p>
+    <button class="btn" id="quiz-play" type="button">Включить песню</button>
+    <div id="quiz-options" class="stack"></div>
+    <p class="msg" id="quiz-msg" role="status"></p>
+    <button class="btn" id="quiz-next" type="button" hidden>Дальше</button>
+  </div>
+  <div id="q-end" hidden>
+    <p class="note" id="q-result"></p>
+    <button class="btn" id="quiz-again" type="button">Сыграть ещё раз</button>
+  </div>
+  <div id="qbox" class="qbox" aria-hidden="true"></div>
+</div></div>
+
+<div class="modal" id="m-date" hidden><div class="sheet">
+  <button class="link x" data-close>Закрыть</button>
+  <p class="eyebrow">Счётчик времени</p>
+  <h2 class="help-title">С какой даты считаем?</h2>
+  <input id="start-input" type="datetime-local">
+  <p class="menu-hint">Дата хранится на этом устройстве.</p>
+  <p class="msg" id="start-msg" role="alert"></p>
+  <button class="btn" id="start-save" type="button">Сохранить</button>
+  <button class="link" id="start-reset" type="button">Вернуть по умолчанию</button>
 </div></div>
 
 <div class="modal" id="m-jar" hidden><div class="sheet">
@@ -161,33 +192,6 @@
   <p class="note" id="note"></p>
   <button class="btn" id="note-more">Достать ещё одну</button>
 </div></div>
-
-<div class="modal" id="m-wheel" hidden><div class="sheet">
-  <button class="link x" data-close>Закрыть</button>
-  <p class="eyebrow">Колесо фортуны</p>
-  <div class="slot"><div id="strip"></div></div>
-  <button class="btn" id="spin">Крутить</button>
-</div></div>
-
-<div class="modal" id="m-wish" hidden><div class="sheet">
-  <button class="link x" data-close>Закрыть</button>
-  <p class="eyebrow">Загадай желание</p>
-  <p class="lead">Напиши, что хочешь, и я обязательно исполню.</p>
-  <input id="wish" type="text" placeholder="Хочу на свидание, на ручки, киндер…" enterkeyhint="send">
-  <button class="btn" id="wish-send">Отправить</button>
-</div></div>
-
-<div class="modal full" id="m-gallery" hidden><div class="sheet">
-  <div class="menu-head"><span class="eyebrow">Наша галерея</span><button class="link" data-close>Закрыть</button></div>
-  <p class="lead" id="g-empty" hidden>Здесь скоро появятся наши фотографии.</p>
-  <div class="grid" id="grid"></div>
-</div></div>
-
-<div class="lightbox" id="lb" hidden>
-  <img id="lb-img" alt="">
-  <div class="lb-bar"><button class="link" id="lb-prev">Назад</button><span id="lb-cap"></span><button class="link" id="lb-next">Дальше</button></div>
-  <button class="link x" id="lb-close">Закрыть</button>
-</div>
 
 <div class="player" id="mbar" hidden>
   <button class="ptitle" id="mtitle">Наша музыка</button>

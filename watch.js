@@ -187,6 +187,7 @@ function showPresence() {
   const names = [...new Set(Object.values(ch.presenceState()).flat().map((p) => p.name))].filter((n) => n !== me);
   $("who").textContent = names.length ? `${names.join(", ")} в комнате` : "Ждём второго";
 }
+let joined = false;
 function join(code, name) {
   if (!window.supabase || SB_URL.startsWith("ВСТАВЬ")) return fail("Сайт ещё не подключён к Supabase.");
   store.set("wcode", code); store.set("wname", name); me = name;
@@ -195,8 +196,11 @@ function join(code, name) {
   ch.on("broadcast", { event: "msg" }, ({ payload }) => onMsg(payload))
     .on("presence", { event: "sync" }, showPresence)
     .subscribe((st) => {
-      if (st === "SUBSCRIBED") { ch.track({ name }); tosend({ t: "hello" }); $("join").hidden = true; $("room").hidden = false; updateWatchViewport(); }
-      else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT") fail("Не удалось подключиться. Проверь интернет.");
+      if (st === "SUBSCRIBED") { joined = true; ch.track({ name }); tosend({ t: "hello" }); $("join").hidden = true; $("room").hidden = false; say(""); updateWatchViewport(); }
+      else if (st === "CHANNEL_ERROR" || st === "TIMED_OUT" || st === "CLOSED") {
+        if (joined) say("Связь прервалась. Подключаемся снова…", 0);   // библиотека переподключается сама
+        else fail("Не удалось подключиться. Проверь интернет.");
+      }
     });
 }
 $("join-form").onsubmit = (e) => {
